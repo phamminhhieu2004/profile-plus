@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Loader2, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react'
-import axios from 'axios'
-import { API_BASE_URL } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -16,10 +15,10 @@ export default function ForgotPasswordPage() {
     setError('')
     setLoading(true)
     try {
-      await axios.post(`${API_BASE_URL}/auth/forgot-password`, { email })
+      await useAuthStore.getState().sendPasswordReset(email)
       setSent(true)
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại.')
+    } catch (err) {
+      setError((err as Error).message || 'Có lỗi xảy ra. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }
@@ -30,9 +29,9 @@ export default function ForgotPasswordPage() {
       {/* Background blobs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #ef4444, #f97316)' }} />
+          style={{ background: 'radial-gradient(circle, #0d9488, #14b8a6)' }} />
         <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #f97316, #eab308)' }} />
+          style={{ background: 'radial-gradient(circle, #14b8a6, #06b6d4)' }} />
       </div>
 
       <motion.div
@@ -48,7 +47,7 @@ export default function ForgotPasswordPage() {
                 {/* Header */}
                 <div className="text-center mb-8">
                   <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"
-                    style={{ background: 'rgba(220,38,38,0.1)' }}>
+                    style={{ background: 'rgba(20,184,166,0.1)' }}>
                     <span className="text-3xl">🔐</span>
                   </div>
                   <h1 className="text-2xl font-bold" style={{ color: 'var(--color-text-primary)' }}>Quên mật khẩu?</h1>
@@ -82,7 +81,7 @@ export default function ForgotPasswordPage() {
                         required
                         className="w-full pl-10 pr-4 py-3 rounded-xl text-sm outline-none transition-all"
                         style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                     </div>
@@ -121,7 +120,7 @@ export default function ForgotPasswordPage() {
                   <p>• Chỉ link gần nhất có hiệu lực</p>
                 </div>
                 <button onClick={() => setSent(false)}
-                  className="text-sm font-medium hover:underline" style={{ color: '#dc2626' }}>
+                  className="text-sm font-medium hover:underline" style={{ color: 'var(--color-primary-from)' }}>
                   Gửi lại email
                 </button>
                 <div className="mt-4">

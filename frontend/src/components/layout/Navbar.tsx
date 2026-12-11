@@ -31,6 +31,7 @@ const navItems = [
   { path: '/portfolio', key: 'nav.portfolio' },
   { path: '/certificates', key: 'nav.certificates' },
   { path: '/blog', key: 'nav.blog' },
+  { path: '/entertainment', key: 'nav.entertainment' },
   { path: '/contact', key: 'nav.contact' },
 ]
 
@@ -148,7 +149,7 @@ export default function Navbar() {
             <div className="relative hidden sm:block" ref={userMenuRef}>
               <button
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full transition-all border hover:border-red-500/50"
+                className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full transition-all border hover:border-teal-500/50"
                 style={{
                   background: 'var(--color-surface)',
                   borderColor: 'var(--color-border)',
@@ -159,7 +160,7 @@ export default function Navbar() {
                   <img
                     src={user.avatar}
                     alt={user.name || user.email || 'Avatar'}
-                    className="w-8 h-8 rounded-full object-cover ring-2 ring-red-500/50"
+                    className="w-8 h-8 rounded-full object-cover ring-2 ring-teal-500/50"
                     onError={(e) => {
                       e.currentTarget.onerror = null
                       e.currentTarget.src = '/assets/avatar.png'
@@ -168,7 +169,7 @@ export default function Navbar() {
                 ) : (
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm"
-                    style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                    style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                   >
                     {getInitials(user.name, user.email)}
                   </div>
@@ -178,7 +179,7 @@ export default function Navbar() {
                 </span>
                 <ChevronDown
                   size={14}
-                  className={`transition-transform duration-200 ${userMenuOpen ? 'rotate-180 text-red-500' : ''}`}
+                  className={`transition-transform duration-200 ${userMenuOpen ? 'rotate-180 text-teal-500' : ''}`}
                   style={{ color: 'var(--color-text-muted)' }}
                 />
               </button>
@@ -197,13 +198,13 @@ export default function Navbar() {
                     }}
                   >
                     {/* Header info */}
-                    <div className="p-4 border-b" style={{ borderColor: 'var(--color-border)', background: 'rgba(220,38,38,0.03)' }}>
+                    <div className="p-4 border-b" style={{ borderColor: 'var(--color-border)', background: 'rgba(20,184,166,0.03)' }}>
                       <div className="flex items-center gap-3 mb-2">
                         {user.avatar ? (
                           <img
                             src={user.avatar}
                             alt=""
-                            className="w-11 h-11 rounded-full object-cover ring-2 ring-red-500/50 shadow"
+                            className="w-11 h-11 rounded-full object-cover ring-2 ring-teal-500/50 shadow"
                             onError={(e) => {
                               e.currentTarget.onerror = null
                               e.currentTarget.src = '/assets/avatar.png'
@@ -212,7 +213,7 @@ export default function Navbar() {
                         ) : (
                           <div
                             className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-base shadow"
-                            style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                            style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                           >
                             {getInitials(user.name, user.email)}
                           </div>
@@ -225,7 +226,7 @@ export default function Navbar() {
                             className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold"
                             style={
                               user.role === 'ADMIN'
-                                ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)', color: 'white' }
+                                ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)', color: 'white' }
                                 : { background: 'rgba(100,116,139,0.15)', color: 'var(--color-text-secondary)' }
                             }
                           >
@@ -254,7 +255,7 @@ export default function Navbar() {
                       <Link
                         to="/profile"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 hover:text-teal-500"
                         style={{ color: 'var(--color-text-primary)' }}
                       >
                         <UserIcon size={16} />
@@ -264,7 +265,7 @@ export default function Navbar() {
                       <Link
                         to="/profile#password"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 hover:text-teal-500"
                         style={{ color: 'var(--color-text-primary)' }}
                       >
                         <Key size={16} />
@@ -275,7 +276,7 @@ export default function Navbar() {
                         <Link
                           to="/admin/blog"
                           onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-teal-500/10 text-teal-500 hover:bg-teal-500/20"
                         >
                           <FilePlus size={16} />
                           <span>Quản trị & Đăng bài Blog</span>
@@ -286,7 +287,7 @@ export default function Navbar() {
 
                       <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-red-500/10 text-red-500 text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 text-teal-500 text-left"
                       >
                         <LogOut size={16} />
                         <span>Đăng xuất</span>
@@ -343,7 +344,7 @@ export default function Navbar() {
                   className={({ isActive }) =>
                     `px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-red-500/10 text-red-500 font-semibold'
+                        ? 'bg-teal-500/10 text-teal-500 font-semibold'
                         : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]'
                     }`
                   }
@@ -357,11 +358,11 @@ export default function Navbar() {
                   <>
                     <div className="flex items-center gap-3 px-4 py-2">
                       {user.avatar ? (
-                        <img src={user.avatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-red-500/50" />
+                        <img src={user.avatar} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-teal-500/50" />
                       ) : (
                         <div
                           className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                          style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                          style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                         >
                           {getInitials(user.name, user.email)}
                         </div>
@@ -371,7 +372,7 @@ export default function Navbar() {
                           {user.name || user.username || 'User'}
                         </p>
                         <span className="text-xs px-2 py-0.5 rounded-full"
-                          style={user.role === 'ADMIN' ? { background: '#dc2626', color: 'white' } : { color: 'var(--color-text-muted)' }}>
+                          style={user.role === 'ADMIN' ? { background: '#0d9488', color: 'white' } : { color: 'var(--color-text-muted)' }}>
                           {user.role}
                         </span>
                       </div>
@@ -389,7 +390,7 @@ export default function Navbar() {
                     {user.role === 'ADMIN' && (
                       <Link
                         to="/admin/blog"
-                        className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-red-500 bg-red-500/10"
+                        className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-teal-500 bg-teal-500/10"
                       >
                         <FilePlus size={16} />
                         Quản trị & Đăng bài Blog
@@ -398,7 +399,7 @@ export default function Navbar() {
 
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-500/10 transition-colors"
+                      className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-teal-500 hover:bg-teal-500/10 transition-colors"
                     >
                       <LogOut size={16} />
                       Đăng xuất
@@ -415,7 +416,7 @@ export default function Navbar() {
                     </NavLink>
                     <NavLink
                       to="/register"
-                      className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-red-500/10 text-red-500 font-semibold"
+                      className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-teal-500/10 text-teal-500 font-semibold"
                     >
                       <UserPlus size={16} />
                       Đăng ký tài khoản

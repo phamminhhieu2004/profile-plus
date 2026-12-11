@@ -6,13 +6,14 @@
     "portfolio": "Portfolio",
     "certificates": "Certificates",
     "blog": "Blog",
+    "entertainment": "Lounge",
     "contact": "Contact"
   },
   "hero": {
     "greeting": "Hi, I'm",
     "name": "Pham Minh Hieu",
-    "taglines": ["Việt Nam muôn năm", "Hồ Chí Minh muôn năm", "Hoàng Sa - Trường Sa là của Việt Nam", "Đời đời nhớ ơn các anh hùng liệt sĩ"],
-    "description": "Bà nội tao là bà mẹ Việt Nam anh hùng, mưa bom bão đạn thời chiến còn không sợ. Thì tao sợ gì việc phải nhập ngũ để bảo vệ tổ quốc ở thời bình.",
+    "taglines": ["Backend Developer", "Automotive Engineering Student", "AI & Machine Learning Enthusiast", "Full-stack Problem Solver"],
+    "description": "Automotive Engineering student passionate about software development. Building resilient backend systems with Spring Boot, FastAPI & Node.js on a foundation of electronic diagnostics and EV/Hybrid technology.",
     "cta_primary": "View Projects",
     "cta_secondary": "Get in Touch",
     "available": "Open to work"
@@ -62,6 +63,10 @@
     "tags": "Topics",
     "min_read": "min read",
     "no_posts": "No posts yet"
+  },
+  "entertainment": {
+    "title": "Lounge & Utilities",
+    "subtitle": "Stream Spotify playlists, check live weather, and track world time in one place"
   },
   "contact": {
     "title": "Contact",

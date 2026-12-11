@@ -19,7 +19,7 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      theme: (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') as Theme,
+      theme: 'light' as Theme,
       language: 'vi',
       chatbotOpen: false,
       setTheme: (theme) => {

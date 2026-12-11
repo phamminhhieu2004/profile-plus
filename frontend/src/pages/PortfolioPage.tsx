@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
 import { Github } from '../components/icons/SocialIcons'
 import PageWrapper from '../components/ui/PageWrapper'
 import FadeIn, { StaggerContainer, StaggerItem } from '../components/ui/FadeIn'
+import Tilt3D from '../components/ui/Tilt3D'
 import projectProfilePlus from '../assets/projects/project-profile-plus.png'
 import projectProfilePremium from '../assets/projects/project-profile-premium.png'
 import projectPortfolio from '../assets/projects/project-portfolio.png'
@@ -108,7 +108,7 @@ export default function PortfolioPage() {
                   filter === cat.value ? 'text-white shadow-lg' : 'hover:bg-[var(--color-surface)]'
                 }`}
                 style={filter === cat.value
-                  ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                  ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                   : { color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
                 }
               >
@@ -131,7 +131,7 @@ export default function PortfolioPage() {
                     />
                     <div className="absolute top-4 left-4">
                       <span className="px-3 py-1 rounded-full text-xs font-bold text-white shadow-md"
-                        style={{ background: 'linear-gradient(135deg, #dc2626, #eab308)' }}>
+                        style={{ background: 'linear-gradient(135deg, #0d9488, #06b6d4)' }}>
                         ⭐ Featured
                       </span>
                     </div>
@@ -142,7 +142,7 @@ export default function PortfolioPage() {
                     <div className="flex flex-wrap gap-2 mb-6">
                       {projects[0].tags.map((tag) => (
                         <span key={tag} className="px-2.5 py-1 rounded-lg text-xs font-medium"
-                          style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444', border: '1px solid rgba(220,38,38,0.25)' }}>
+                          style={{ background: 'rgba(20,184,166,0.12)', color: 'var(--color-primary-from)', border: '1px solid rgba(20,184,166,0.25)' }}>
                           {tag}
                         </span>
                       ))}
@@ -170,11 +170,11 @@ export default function PortfolioPage() {
           <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.filter((p) => !(p.featured && filter === 'all')).map((project) => (
               <StaggerItem key={project.id}>
-                <motion.div
-                  whileHover={{ y: -6 }}
-                  className="card overflow-hidden flex flex-col h-full"
-                  id={`project-${project.id}`}
-                >
+                <Tilt3D max={8} scale={1.02} className="rounded-2xl h-full">
+                  <div
+                    className="card overflow-hidden flex flex-col h-full"
+                    id={`project-${project.id}`}
+                  >
                   <div className="h-56 overflow-hidden relative">
                     <img
                       src={project.image}
@@ -186,7 +186,7 @@ export default function PortfolioPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3">
                       <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold text-white uppercase shadow-sm"
-                        style={{ background: 'linear-gradient(135deg, rgba(220,38,38,0.9), rgba(234,179,8,0.9))' }}>
+                        style={{ background: 'linear-gradient(135deg, rgba(20,184,166,0.9), rgba(6,182,212,0.9))' }}>
                         {project.category}
                       </span>
                     </div>
@@ -224,7 +224,8 @@ export default function PortfolioPage() {
                       )}
                     </div>
                   </div>
-                </motion.div>
+                  </div>
+                </Tilt3D>
               </StaggerItem>
             ))}
           </StaggerContainer>

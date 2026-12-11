@@ -91,8 +91,8 @@ export default function BlogPage() {
             {/* Admin Bar */}
             {isAdmin && (
               <div className="inline-flex items-center gap-3 p-2 px-5 rounded-2xl border shadow-lg"
-                style={{ background: 'var(--color-surface)', borderColor: 'rgba(220,38,38,0.3)' }}>
-                <span className="flex items-center gap-1.5 text-xs font-bold text-red-500">
+                style={{ background: 'var(--color-surface)', borderColor: 'rgba(20,184,166,0.3)' }}>
+                <span className="flex items-center gap-1.5 text-xs font-bold text-teal-500">
                   <Shield size={14} /> Chế độ Quản trị viên
                 </span>
                 <Link
@@ -121,7 +121,7 @@ export default function BlogPage() {
                         }} />
                       <div className="absolute top-4 left-4">
                         <span className="px-3 py-1 rounded-full text-xs font-bold text-white shadow-md"
-                          style={{ background: 'linear-gradient(135deg, #dc2626, #facc15)' }}>
+                          style={{ background: 'linear-gradient(135deg, #0d9488, #22d3ee)' }}>
                           Featured
                         </span>
                       </div>
@@ -131,7 +131,7 @@ export default function BlogPage() {
                         <div className="flex flex-wrap gap-2">
                           {(featuredPost.tags || []).slice(0, 3).map((tag) => (
                             <span key={tag} className="px-2.5 py-1 rounded-lg text-xs font-medium"
-                              style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444', border: '1px solid rgba(220,38,38,0.25)' }}>
+                              style={{ background: 'rgba(20,184,166,0.12)', color: 'var(--color-primary-from)', border: '1px solid rgba(20,184,166,0.25)' }}>
                               {tag}
                             </span>
                           ))}
@@ -141,21 +141,21 @@ export default function BlogPage() {
                             to={`/admin/blog?edit=${featuredPost.id}`}
                             onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-md transition-all hover:scale-105 z-10"
-                            style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                            style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                             title="Chỉnh sửa bài viết này"
                           >
                             <Edit size={13} /> Chỉnh sửa
                           </Link>
                         )}
                       </div>
-                      <h2 className="text-xl font-bold mb-3 group-hover:text-red-500 transition-colors"
+                      <h2 className="text-xl font-bold mb-3 group-hover:text-teal-500 transition-colors"
                         style={{ color: 'var(--color-text-primary)' }}>{featuredPost.title}</h2>
                       <p className="mb-6 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>{featuredPost.excerpt}</p>
                       <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--color-text-muted)' }}>
                         <span className="flex items-center gap-1.5"><Calendar size={14} />{featuredPost.date}</span>
                         <span className="flex items-center gap-1.5"><Clock size={14} />{featuredPost.readTime} {t('blog.min_read')}</span>
                         {featuredPost.mediaUrls && featuredPost.mediaUrls.length > 0 && (
-                          <span className="text-amber-500 font-semibold text-xs ml-auto">
+                          <span className="text-cyan-500 font-semibold text-xs ml-auto">
                             📎 {featuredPost.mediaUrls.length} đa phương tiện
                           </span>
                         )}
@@ -189,7 +189,7 @@ export default function BlogPage() {
                               <div className="flex flex-wrap gap-1.5">
                                 {(post.tags || []).slice(0, 3).map((tag) => (
                                   <span key={tag} className="px-2 py-0.5 rounded-md text-xs font-medium"
-                                    style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444' }}>
+                                    style={{ background: 'rgba(20,184,166,0.12)', color: 'var(--color-primary-from)' }}>
                                     {tag}
                                   </span>
                                 ))}
@@ -199,14 +199,14 @@ export default function BlogPage() {
                                   to={`/admin/blog?edit=${post.id}`}
                                   onClick={(e) => e.stopPropagation()}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white shadow-sm transition-all hover:scale-105 z-10"
-                                  style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                                  style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                                   title="Chỉnh sửa bài viết này"
                                 >
                                   <Edit size={12} /> Chỉnh sửa
                                 </Link>
                               )}
                             </div>
-                            <h3 className="font-bold mb-2 group-hover:text-red-500 transition-colors line-clamp-2"
+                            <h3 className="font-bold mb-2 group-hover:text-teal-500 transition-colors line-clamp-2"
                               style={{ color: 'var(--color-text-primary)' }}>{post.title}</h3>
                             <p className="text-sm leading-relaxed line-clamp-2" style={{ color: 'var(--color-text-secondary)' }}>{post.excerpt}</p>
                           </div>
@@ -215,7 +215,7 @@ export default function BlogPage() {
                               <span className="flex items-center gap-1"><Calendar size={12} />{post.date}</span>
                               <span className="flex items-center gap-1"><Clock size={12} />{post.readTime} {t('blog.min_read')}</span>
                             </div>
-                            <span className="text-xs font-semibold flex items-center gap-1 text-red-500">
+                            <span className="text-xs font-semibold flex items-center gap-1 text-teal-500">
                               {t('blog.read_more')} <ArrowRight size={12} />
                             </span>
                           </div>
@@ -237,7 +237,7 @@ export default function BlogPage() {
                         page === p ? 'text-white shadow-lg' : ''
                       }`}
                       style={page === p
-                        ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                        ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                         : { color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
                       }
                     >
@@ -252,7 +252,7 @@ export default function BlogPage() {
               <FadeIn delay={0.1}>
                 <div className="card p-6">
                   <h3 className="font-bold text-base mb-4 flex items-center gap-2" style={{ color: 'var(--color-text-primary)' }}>
-                    <Tag size={16} className="text-red-500" />
+                    <Tag size={16} className="text-teal-500" />
                     {t('blog.tags')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
@@ -263,7 +263,7 @@ export default function BlogPage() {
                         !selectedTag ? 'text-white' : ''
                       }`}
                       style={!selectedTag
-                        ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                        ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                         : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }
                       }
                     >
@@ -278,7 +278,7 @@ export default function BlogPage() {
                           selectedTag === tag ? 'text-white' : ''
                         }`}
                         style={selectedTag === tag
-                          ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                          ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                           : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }
                         }
                       >

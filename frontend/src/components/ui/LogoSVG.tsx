@@ -10,11 +10,16 @@ export default function LogoSVG({ className = 'w-8 h-8' }: LogoSVGProps) {
       xmlns="http://www.w3.org/2000/svg"
       className={`rounded-lg overflow-hidden shadow-sm ${className}`}
     >
-      {/* Nền cờ đỏ sao vàng Việt Nam */}
-      <rect width="40" height="40" rx="9" fill="#DA251D" />
-      <polygon
-        points="20,7.5 22.81,16.14 31.89,16.14 24.54,21.48 27.35,30.11 20,24.77 12.65,30.11 15.46,21.48 8.11,16.14 17.19,16.14"
-        fill="#FFFF00"
+      <defs>
+        <linearGradient id="logo-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0d9488" />
+          <stop offset="100%" stopColor="#06b6d4" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="10" fill="url(#logo-grad)" />
+      <path
+        d="M11 28V12h3.4l5.6 9.2L25.6 12H29v16h-3.3V18.1L20.9 26h-1.8l-4.8-7.9V28H11z"
+        fill="#ffffff"
       />
     </svg>
   )

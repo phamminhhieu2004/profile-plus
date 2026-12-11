@@ -22,11 +22,12 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const AdminBlogPage = lazy(() => import('./pages/AdminBlogPage'))
+const EntertainmentPage = lazy(() => import('./pages/EntertainmentPage'))
 
 export default function App() {
   const { theme, language } = useAppStore()
   const { i18n } = useTranslation()
-  const { accessToken, refreshAccessToken } = useAuthStore()
+  const init = useAuthStore((s) => s.init)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -36,22 +37,8 @@ export default function App() {
     i18n.changeLanguage(language)
   }, [language, i18n])
 
-  // Restore axios auth header on app load
-  useEffect(() => {
-    if (accessToken) {
-      import('axios').then(({ default: axios }) => {
-        axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`
-      })
-    }
-  }, [accessToken])
-
-  // Silently refresh token on startup if we have a refresh token
-  useEffect(() => {
-    const store = useAuthStore.getState()
-    if (store.refreshToken && !store.accessToken) {
-      refreshAccessToken()
-    }
-  }, [])
+  // Restore the Supabase session and subscribe to auth changes
+  useEffect(() => init(), [init])
 
   return (
     <AnimatePresence mode="wait">
@@ -77,6 +64,7 @@ export default function App() {
                   <Route path="/certificates" element={<CertificatesPage />} />
                   <Route path="/blog" element={<BlogPage />} />
                   <Route path="/blog/:id" element={<BlogDetailPage />} />
+                  <Route path="/entertainment" element={<EntertainmentPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/admin/blog" element={<AdminBlogPage />} />

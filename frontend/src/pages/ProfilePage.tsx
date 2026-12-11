@@ -26,7 +26,7 @@ import toast from 'react-hot-toast'
 export default function ProfilePage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, updateProfile, changePassword, logout } = useAuthStore()
+  const { user, updateProfile, changePassword, logout, initialized } = useAuthStore()
 
   const [activeTab, setActiveTab] = useState<'info' | 'password'>('info')
 
@@ -54,11 +54,11 @@ export default function ProfilePage() {
   const [passwordError, setPasswordError] = useState('')
 
   useEffect(() => {
-    if (!user) {
+    if (initialized && !user) {
       toast.error('Vui lòng đăng nhập để xem thông tin tài khoản')
       navigate('/login')
     }
-  }, [user, navigate])
+  }, [user, initialized, navigate])
 
   useEffect(() => {
     if (user) {
@@ -91,8 +91,8 @@ export default function ProfilePage() {
         avatar: profileForm.avatar.trim() || undefined,
       })
       toast.success('Cập nhật thông tin thành công! 🎉')
-    } catch (err: any) {
-      setProfileError(err.response?.data?.message || 'Không thể cập nhật thông tin. Vui lòng thử lại.')
+    } catch (err) {
+      setProfileError((err as Error).message || 'Không thể cập nhật thông tin. Vui lòng thử lại.')
     } finally {
       setLoadingProfile(false)
     }
@@ -120,8 +120,8 @@ export default function ProfilePage() {
       })
       toast.success('Đổi mật khẩu thành công! 🔐')
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-    } catch (err: any) {
-      setPasswordError(err.response?.data?.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.')
+    } catch (err) {
+      setPasswordError((err as Error).message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.')
     } finally {
       setLoadingPassword(false)
     }
@@ -134,11 +134,21 @@ export default function ProfilePage() {
         toast.error('Kích thước ảnh tối đa là 5MB')
         return
       }
-      const reader = new FileReader()
-      reader.onload = () => {
-        setProfileForm((prev) => ({ ...prev, avatar: reader.result as string }))
+      // Downscale: the avatar is stored in Supabase user metadata (and thus the JWT), so keep it tiny.
+      const img = new Image()
+      const objectUrl = URL.createObjectURL(file)
+      img.onload = () => {
+        const size = 96
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        const side = Math.min(img.width, img.height)
+        ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
+        setProfileForm((prev) => ({ ...prev, avatar: canvas.toDataURL('image/jpeg', 0.7) }))
+        URL.revokeObjectURL(objectUrl)
       }
-      reader.readAsDataURL(file)
+      img.src = objectUrl
     }
   }
 
@@ -163,7 +173,7 @@ export default function ProfilePage() {
             >
               <div
                 className="absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-15 pointer-events-none"
-                style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
               />
 
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
@@ -173,7 +183,7 @@ export default function ProfilePage() {
                     <img
                       src={profileForm.avatar}
                       alt={user.name || 'Avatar'}
-                      className="w-24 h-24 rounded-full object-cover ring-4 ring-red-500/40 shadow-xl"
+                      className="w-24 h-24 rounded-full object-cover ring-4 ring-teal-500/40 shadow-xl"
                       onError={(e) => {
                         e.currentTarget.onerror = null
                         e.currentTarget.src = '/assets/avatar.png'
@@ -182,7 +192,7 @@ export default function ProfilePage() {
                   ) : (
                     <div
                       className="w-24 h-24 rounded-full flex items-center justify-center text-white text-3xl font-extrabold shadow-xl"
-                      style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                      style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                     >
                       {(user.name || user.email || 'U').charAt(0).toUpperCase()}
                     </div>
@@ -191,7 +201,7 @@ export default function ProfilePage() {
                   <label
                     htmlFor="avatar-upload"
                     className="absolute bottom-0 right-0 p-2 rounded-full cursor-pointer shadow-lg transition-transform hover:scale-110"
-                    style={{ background: '#dc2626', color: 'white' }}
+                    style={{ background: '#0d9488', color: 'white' }}
                     title="Đổi ảnh đại diện"
                   >
                     <Camera size={14} />
@@ -215,7 +225,7 @@ export default function ProfilePage() {
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold self-center sm:self-auto shadow-sm"
                       style={
                         user.role === 'ADMIN'
-                          ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)', color: 'white' }
+                          ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)', color: 'white' }
                           : { background: 'rgba(100,116,139,0.15)', color: 'var(--color-text-secondary)' }
                       }
                     >
@@ -244,7 +254,7 @@ export default function ProfilePage() {
                     <button
                       onClick={() => navigate('/admin/blog')}
                       className="px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-white shadow-md transition-all hover:opacity-90"
-                      style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                      style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                     >
                       <FilePlus size={16} />
                       <span>Đăng bài Blog</span>
@@ -252,7 +262,7 @@ export default function ProfilePage() {
                   )}
                   <button
                     onClick={handleLogout}
-                    className="p-2.5 rounded-xl border transition-colors hover:bg-red-500/10 text-red-500"
+                    className="p-2.5 rounded-xl border transition-colors hover:bg-teal-500/10 text-teal-500"
                     style={{ borderColor: 'var(--color-border)' }}
                     title="Đăng xuất"
                   >
@@ -275,7 +285,7 @@ export default function ProfilePage() {
                 }`}
                 style={
                   activeTab === 'info'
-                    ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                    ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                     : { color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
                 }
               >
@@ -292,7 +302,7 @@ export default function ProfilePage() {
                 }`}
                 style={
                   activeTab === 'password'
-                    ? { background: 'linear-gradient(135deg, #dc2626, #ea580c)' }
+                    ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
                     : { color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
                 }
               >
@@ -354,7 +364,7 @@ export default function ProfilePage() {
                             border: '1px solid var(--color-border)',
                             color: 'var(--color-text-primary)',
                           }}
-                          onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                          onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                           onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                         />
                       </div>
@@ -378,7 +388,7 @@ export default function ProfilePage() {
                             border: '1px solid var(--color-border)',
                             color: 'var(--color-text-primary)',
                           }}
-                          onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                          onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                           onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                         />
                       </div>
@@ -404,7 +414,7 @@ export default function ProfilePage() {
                             border: '1px solid var(--color-border)',
                             color: 'var(--color-text-primary)',
                           }}
-                          onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                          onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                           onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                         />
                       </div>
@@ -428,7 +438,7 @@ export default function ProfilePage() {
                             border: '1px solid var(--color-border)',
                             color: 'var(--color-text-primary)',
                           }}
-                          onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                          onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                           onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                         />
                       </div>
@@ -501,7 +511,7 @@ export default function ProfilePage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                       <button
@@ -535,7 +545,7 @@ export default function ProfilePage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                       <button
@@ -569,7 +579,7 @@ export default function ProfilePage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                       <button

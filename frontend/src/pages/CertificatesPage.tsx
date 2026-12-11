@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { X, ZoomIn, Award, ChevronLeft, ChevronRight } from 'lucide-react'
 import PageWrapper from '../components/ui/PageWrapper'
 import FadeIn, { StaggerContainer, StaggerItem } from '../components/ui/FadeIn'
+import Tilt3D from '../components/ui/Tilt3D'
 
 interface Certificate {
   id: string
@@ -56,7 +57,7 @@ export default function CertificatesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium mb-6"
-              style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444', border: '1px solid rgba(220,38,38,0.25)' }}>
+              style={{ background: 'rgba(20,184,166,0.12)', color: 'var(--color-primary-from)', border: '1px solid rgba(20,184,166,0.25)' }}>
               <Award size={16} />
               Google Certified
             </div>
@@ -67,8 +68,8 @@ export default function CertificatesPage() {
           <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {certificates.map((cert, index) => (
               <StaggerItem key={cert.id}>
-                <motion.div
-                  whileHover={{ y: -8 }}
+                <Tilt3D max={9} scale={1.02} className="rounded-2xl">
+                <div
                   className="card overflow-hidden cursor-pointer group"
                   onClick={() => openLightbox(index)}
                   id={`certificate-${cert.id}`}
@@ -77,7 +78,7 @@ export default function CertificatesPage() {
                   onKeyDown={(e) => e.key === 'Enter' && openLightbox(index)}
                   aria-label={`View ${cert.title}`}
                 >
-                  <div className="relative h-52 overflow-hidden bg-gradient-to-br from-red-500/10 to-amber-500/10 dark:from-red-950/20 dark:to-amber-950/20">
+                  <div className="relative h-52 overflow-hidden bg-gradient-to-br from-teal-500/10 to-cyan-500/10 dark:from-teal-950/20 dark:to-cyan-950/20">
                     <img
                       src={cert.image}
                       alt={cert.title}
@@ -96,7 +97,7 @@ export default function CertificatesPage() {
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm"
-                        style={{ background: 'linear-gradient(135deg, #dc2626, #facc15)' }}>
+                        style={{ background: 'linear-gradient(135deg, #0d9488, #22d3ee)' }}>
                         <span className="text-white text-xs font-bold">G</span>
                       </div>
                       <span className="text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>{cert.issuer} · {cert.year}</span>
@@ -104,7 +105,8 @@ export default function CertificatesPage() {
                     <h3 className="font-bold mb-2 leading-tight" style={{ color: 'var(--color-text-primary)' }}>{cert.title}</h3>
                     <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>{cert.description}</p>
                   </div>
-                </motion.div>
+                </div>
+                </Tilt3D>
               </StaggerItem>
             ))}
           </StaggerContainer>
@@ -112,7 +114,7 @@ export default function CertificatesPage() {
           <FadeIn className="mt-16 text-center">
             <div className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl"
               style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-              <Award size={20} className="text-amber-500" />
+              <Award size={20} className="text-cyan-500" />
               <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
                 Tất cả chứng chỉ được cấp bởi <strong style={{ color: 'var(--color-text-primary)' }}>Google</strong> thông qua chương trình Gemini AI Certification
               </p>

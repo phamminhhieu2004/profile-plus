@@ -12,7 +12,7 @@ export default function PageLoader() {
           <motion.div
             className="absolute inset-0 rounded-full"
             style={{
-              background: 'linear-gradient(135deg, #dc2626, #ea580c, #facc15)',
+              background: 'linear-gradient(135deg, #0d9488, #14b8a6, #22d3ee)',
               opacity: 0.2,
             }}
             animate={{ scale: [1, 1.3, 1] }}
@@ -20,7 +20,7 @@ export default function PageLoader() {
           />
           <motion.div
             className="absolute inset-2 rounded-full"
-            style={{ background: 'linear-gradient(135deg, #dc2626, #facc15)' }}
+            style={{ background: 'linear-gradient(135deg, #0d9488, #22d3ee)' }}
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />

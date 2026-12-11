@@ -45,7 +45,7 @@ export default function AdminBlogPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const editParam = searchParams.get('edit')
-  const { user, accessToken } = useAuthStore()
+  const { user, accessToken, initialized } = useAuthStore()
 
   const isAdmin =
     user?.role === 'ADMIN' ||
@@ -84,6 +84,7 @@ export default function AdminBlogPage() {
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
+    if (!initialized) return
     if (!user) {
       toast.error('Vui lòng đăng nhập với tài khoản Admin')
       navigate('/login')
@@ -95,7 +96,7 @@ export default function AdminBlogPage() {
       return
     }
     fetchPosts()
-  }, [user, isAdmin, navigate])
+  }, [user, isAdmin, initialized, navigate])
 
   const fetchPosts = async () => {
     setLoadingPosts(true)
@@ -308,7 +309,7 @@ export default function AdminBlogPage() {
               <div>
                 <button
                   onClick={() => navigate('/blog')}
-                  className="flex items-center gap-1.5 text-sm mb-3 transition-colors hover:text-red-500"
+                  className="flex items-center gap-1.5 text-sm mb-3 transition-colors hover:text-teal-500"
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   <ArrowLeft size={16} />
@@ -320,7 +321,7 @@ export default function AdminBlogPage() {
                   </h1>
                   <span
                     className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold shadow-sm"
-                    style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)', color: 'white' }}
+                    style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)', color: 'white' }}
                   >
                     <Shield size={12} />
                     ADMIN
@@ -358,15 +359,15 @@ export default function AdminBlogPage() {
               >
                 <div className="flex items-center justify-between border-b pb-4 mb-6" style={{ borderColor: 'var(--color-border)' }}>
                   <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--color-text-primary)' }}>
-                    <Edit size={18} className="text-red-500" />
+                    <Edit size={18} className="text-teal-500" />
                     <span>{editingId ? 'Chỉnh sửa bài viết' : 'Viết bài mới'}</span>
                   </h2>
                   {editingId && (
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="text-xs px-3 py-1.5 rounded-lg border text-red-500 hover:bg-red-500/10"
-                      style={{ borderColor: 'rgba(239,68,68,0.3)' }}
+                      className="text-xs px-3 py-1.5 rounded-lg border text-teal-500 hover:bg-teal-500/10"
+                      style={{ borderColor: 'rgba(20,184,166,0.3)' }}
                     >
                       Hủy chỉnh sửa
                     </button>
@@ -392,7 +393,7 @@ export default function AdminBlogPage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                     </div>
@@ -412,7 +413,7 @@ export default function AdminBlogPage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                     </div>
@@ -435,7 +436,7 @@ export default function AdminBlogPage() {
                         border: '1px solid var(--color-border)',
                         color: 'var(--color-text-primary)',
                       }}
-                      onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                      onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                       onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                     />
                   </div>
@@ -451,9 +452,9 @@ export default function AdminBlogPage() {
                           key={tag}
                           className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold"
                           style={{
-                            background: 'rgba(220,38,38,0.12)',
-                            color: '#ef4444',
-                            border: '1px solid rgba(220,38,38,0.25)',
+                            background: 'rgba(20,184,166,0.12)',
+                            color: 'var(--color-primary-from)',
+                            border: '1px solid rgba(20,184,166,0.25)',
                           }}
                         >
                           <span>{tag}</span>
@@ -515,7 +516,7 @@ export default function AdminBlogPage() {
                                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                                   isSelected
                                     ? 'opacity-40 cursor-not-allowed'
-                                    : 'hover:scale-105 hover:border-red-500/50'
+                                    : 'hover:scale-105 hover:border-teal-500/50'
                                 }`}
                                 style={{
                                   background: 'var(--color-surface)',
@@ -537,14 +538,14 @@ export default function AdminBlogPage() {
                   <div
                     className="p-5 rounded-2xl border"
                     style={{
-                      background: 'rgba(220,38,38,0.02)',
+                      background: 'rgba(20,184,166,0.02)',
                       borderColor: 'var(--color-border)',
                     }}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                       <div>
                         <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--color-text-primary)' }}>
-                          <Upload size={16} className="text-red-500" />
+                          <Upload size={16} className="text-teal-500" />
                           <span>Tải lên nhiều Ảnh hoặc Video</span>
                         </h3>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
@@ -557,7 +558,7 @@ export default function AdminBlogPage() {
                         className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer text-white shadow transition-all ${
                           uploading ? 'opacity-50 pointer-events-none' : 'hover:opacity-90'
                         }`}
-                        style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                        style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                       >
                         <Upload size={15} />
                         <span>{uploading ? 'Đang tải lên...' : 'Chọn file từ máy'}</span>
@@ -589,7 +590,7 @@ export default function AdminBlogPage() {
                             >
                               {isVideo ? (
                                 <div className="h-28 w-full bg-black/40 rounded-lg flex flex-col items-center justify-center relative">
-                                  <Video size={28} className="text-red-500 mb-1" />
+                                  <Video size={28} className="text-teal-500 mb-1" />
                                   <span className="text-[11px] font-medium text-white/90">Video</span>
                                 </div>
                               ) : (
@@ -604,7 +605,7 @@ export default function AdminBlogPage() {
                                 <button
                                   type="button"
                                   onClick={() => insertMediaToContent(url)}
-                                  className="text-[11px] font-semibold text-red-500 hover:underline"
+                                  className="text-[11px] font-semibold text-teal-500 hover:underline"
                                   title="Chèn thẻ Markdown vào nội dung"
                                 >
                                   + Chèn vào bài
@@ -612,7 +613,7 @@ export default function AdminBlogPage() {
                                 <button
                                   type="button"
                                   onClick={() => removeMedia(url)}
-                                  className="p-1 text-slate-400 hover:text-red-500 transition-colors"
+                                  className="p-1 text-slate-400 hover:text-teal-500 transition-colors"
                                   title="Xóa tệp này"
                                 >
                                   <Trash2 size={13} />
@@ -655,7 +656,7 @@ export default function AdminBlogPage() {
                           type="button"
                           onClick={() => setActiveTab('write')}
                           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                            activeTab === 'write' ? 'bg-red-500 text-white' : 'text-slate-400 hover:text-white'
+                            activeTab === 'write' ? 'bg-teal-500 text-white' : 'text-slate-400 hover:text-white'
                           }`}
                         >
                           Soạn thảo
@@ -664,7 +665,7 @@ export default function AdminBlogPage() {
                           type="button"
                           onClick={() => setActiveTab('preview')}
                           className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                            activeTab === 'preview' ? 'bg-red-500 text-white' : 'text-slate-400 hover:text-white'
+                            activeTab === 'preview' ? 'bg-teal-500 text-white' : 'text-slate-400 hover:text-white'
                           }`}
                         >
                           Xem trước
@@ -686,7 +687,7 @@ export default function AdminBlogPage() {
                           border: '1px solid var(--color-border)',
                           color: 'var(--color-text-primary)',
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')}
                       />
                     ) : (
@@ -712,7 +713,7 @@ export default function AdminBlogPage() {
                         type="checkbox"
                         checked={featured}
                         onChange={(e) => setFeatured(e.target.checked)}
-                        className="w-4 h-4 accent-red-600 rounded"
+                        className="w-4 h-4 accent-teal-600 rounded"
                       />
                       <span className="text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>
                         Đánh dấu là bài viết Nổi bật (Featured)
@@ -765,7 +766,7 @@ export default function AdminBlogPage() {
           <FadeIn delay={0.2}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--color-text-primary)' }}>
-                <Layers size={18} className="text-red-500" />
+                <Layers size={18} className="text-teal-500" />
                 <span>Danh sách tất cả bài viết ({posts.length})</span>
               </h2>
             </div>
@@ -783,7 +784,7 @@ export default function AdminBlogPage() {
                 {posts.map((post) => (
                   <div
                     key={post.id}
-                    className="card p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:border-red-500/40"
+                    className="card p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:border-teal-500/40"
                     style={{
                       background: 'var(--color-surface)',
                       border: '1px solid var(--color-border)',
@@ -803,16 +804,16 @@ export default function AdminBlogPage() {
                       ) : (
                         <div
                           className="w-16 h-16 rounded-xl flex items-center justify-center text-white/50 flex-shrink-0"
-                          style={{ background: 'rgba(220,38,38,0.1)' }}
+                          style={{ background: 'rgba(20,184,166,0.1)' }}
                         >
-                          <ImageIcon size={22} className="text-red-500" />
+                          <ImageIcon size={22} className="text-teal-500" />
                         </div>
                       )}
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           {post.featured && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white bg-red-600">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white bg-teal-600">
                               Nổi bật
                             </span>
                           )}
@@ -820,7 +821,7 @@ export default function AdminBlogPage() {
                             <span
                               key={t}
                               className="px-2 py-0.5 rounded-md text-[11px] font-medium"
-                              style={{ background: 'rgba(220,38,38,0.08)', color: '#ef4444' }}
+                              style={{ background: 'rgba(20,184,166,0.08)', color: 'var(--color-primary-from)' }}
                             >
                               {t}
                             </span>
@@ -839,7 +840,7 @@ export default function AdminBlogPage() {
                             <Clock size={12} /> {post.readTime} phút đọc
                           </span>
                           {post.mediaUrls && post.mediaUrls.length > 0 && (
-                            <span className="text-amber-500 font-medium">
+                            <span className="text-cyan-500 font-medium">
                               📎 {post.mediaUrls.length} file đính kèm
                             </span>
                           )}

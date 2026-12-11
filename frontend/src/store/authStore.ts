@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import axios from 'axios'
+import type { Session, User } from '@supabase/supabase-js'
+import { supabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED_MESSAGE, translateAuthError } from '../lib/supabase'
 
 const getBaseApiUrl = () => {
   const envUrl = (import.meta.env.VITE_API_URL || '').trim()
@@ -11,6 +12,11 @@ const getBaseApiUrl = () => {
   return envUrl.endsWith('/api') ? envUrl : `${envUrl.replace(/\/$/, '')}/api`
 }
 export const API_BASE_URL = getBaseApiUrl()
+
+const ADMIN_EMAILS = ((import.meta.env.VITE_ADMIN_EMAILS as string) || 'phamminhhieu18022004@gmail.com')
+  .split(',')
+  .map((e: string) => e.trim().toLowerCase())
+  .filter(Boolean)
 
 export interface AuthUser {
   id: string
@@ -23,119 +29,166 @@ export interface AuthUser {
   accounts?: { provider: string }[]
 }
 
+export function mapSupabaseUser(u: User): AuthUser {
+  const meta = (u.user_metadata || {}) as Record<string, any>
+  const email = u.email || undefined
+  const isAdmin =
+    (u.app_metadata as Record<string, any>)?.role === 'admin' ||
+    (email ? ADMIN_EMAILS.includes(email.toLowerCase()) : false)
+  return {
+    id: u.id,
+    email,
+    phone: u.phone || meta.phone || undefined,
+    name: meta.name || meta.full_name || (email ? email.split('@')[0] : undefined),
+    avatar: meta.avatar || meta.avatar_url || meta.picture || undefined,
+    role: isAdmin ? 'ADMIN' : 'USER',
+    accounts: (u.identities || []).map((i) => ({ provider: i.provider })),
+  }
+}
+
 interface AuthState {
   user: AuthUser | null
   accessToken: string | null
-  refreshToken: string | null
-  isLoading: boolean
+  initialized: boolean
 
-  // Actions
-  setAuth: (user: AuthUser, accessToken: string, refreshToken: string) => void
+  init: () => () => void
+  signIn: (email: string, password: string) => Promise<AuthUser>
+  signUp: (data: { email: string; password: string; name?: string }) => Promise<{ user: AuthUser | null; needsConfirmation: boolean }>
+  signInWithOAuth: (provider: 'google' | 'github') => Promise<void>
+  sendPasswordReset: (email: string) => Promise<void>
+  resetPassword: (newPassword: string) => Promise<void>
   logout: () => Promise<void>
-  refreshAccessToken: () => Promise<boolean>
-  fetchMe: () => Promise<void>
   updateProfile: (data: { name?: string; email?: string; phone?: string; avatar?: string }) => Promise<AuthUser>
   changePassword: (data: { currentPassword: string; newPassword: string }) => Promise<{ success: boolean; message: string }>
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      accessToken: null,
-      refreshToken: null,
-      isLoading: false,
-
-      setAuth: (user, accessToken, refreshToken) => {
-        set({ user, accessToken, refreshToken })
-        // Set axios default header
-        axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`
-      },
-
-      logout: async () => {
-        const { refreshToken, accessToken } = get()
-        try {
-          if (accessToken) {
-            await axios.post(
-              `${API_BASE_URL}/auth/logout`,
-              { refreshToken },
-              { headers: { Authorization: `Bearer ${accessToken}` } },
-            )
-          }
-        } catch {}
-        set({ user: null, accessToken: null, refreshToken: null })
-        delete axios.defaults.headers.common['Authorization']
-      },
-
-      refreshAccessToken: async () => {
-        const { refreshToken } = get()
-        if (!refreshToken) return false
-        try {
-          const res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
-          const { accessToken, refreshToken: newRefreshToken, user } = res.data
-          set({ accessToken, refreshToken: newRefreshToken, user })
-          axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`
-          return true
-        } catch {
-          set({ user: null, accessToken: null, refreshToken: null })
-          return false
-        }
-      },
-
-      fetchMe: async () => {
-        const { accessToken } = get()
-        if (!accessToken) return
-        try {
-          const res = await axios.get(`${API_BASE_URL}/auth/me`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          })
-          set({ user: res.data })
-        } catch (err: any) {
-          if (err?.response?.status === 401) {
-            const refreshed = await get().refreshAccessToken()
-            if (refreshed) {
-              const res = await axios.get(`${API_BASE_URL}/auth/me`)
-              set({ user: res.data })
-            }
-          }
-        }
-      },
-
-      updateProfile: async (data) => {
-        const res = await axios.put(`${API_BASE_URL}/auth/profile`, data)
-        set({ user: res.data })
-        return res.data
-      },
-
-      changePassword: async (data) => {
-        const res = await axios.put(`${API_BASE_URL}/auth/change-password`, data)
-        return res.data
-      },
-    }),
-    {
-      name: 'profile-plus-auth',
-      partialize: (state) => ({
-        user: state.user,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
-      }),
-    }
-  )
-)
-
-// Setup axios interceptor for token refresh
-let isRefreshing = false
-let failedQueue: Array<{ resolve: (value: any) => void; reject: (reason?: any) => void }> = []
-
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) prom.reject(error)
-    else prom.resolve(token)
-  })
-  failedQueue = []
+function requireConfigured() {
+  if (!isSupabaseConfigured) throw new Error(SUPABASE_NOT_CONFIGURED_MESSAGE)
 }
 
-// Automatically inject Authorization header if token exists
+export const useAuthStore = create<AuthState>()((set, get) => {
+  const applySession = (session: Session | null) => {
+    set({
+      user: session ? mapSupabaseUser(session.user) : null,
+      accessToken: session?.access_token ?? null,
+    })
+  }
+
+  return {
+    user: null,
+    accessToken: null,
+    initialized: false,
+
+    init: () => {
+      if (!isSupabaseConfigured) {
+        set({ initialized: true })
+        return () => {}
+      }
+      supabase.auth.getSession().then(({ data }) => {
+        applySession(data.session)
+        set({ initialized: true })
+      })
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+        applySession(session)
+        set({ initialized: true })
+      })
+      return () => data.subscription.unsubscribe()
+    },
+
+    signIn: async (email, password) => {
+      requireConfigured()
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) throw new Error(translateAuthError(error.message))
+      applySession(data.session)
+      return mapSupabaseUser(data.user)
+    },
+
+    signUp: async ({ email, password, name }) => {
+      requireConfigured()
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { name: name?.trim() || email.split('@')[0] },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      })
+      if (error) throw new Error(translateAuthError(error.message))
+      // Supabase returns a user with no identities when the email is already registered
+      // (anti-enumeration behaviour when email confirmation is on).
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('Email này đã được đăng ký')
+      }
+      if (data.session) {
+        applySession(data.session)
+        return { user: mapSupabaseUser(data.session.user), needsConfirmation: false }
+      }
+      return { user: data.user ? mapSupabaseUser(data.user) : null, needsConfirmation: true }
+    },
+
+    signInWithOAuth: async (provider) => {
+      requireConfigured()
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (error) throw new Error(translateAuthError(error.message))
+    },
+
+    sendPasswordReset: async (email) => {
+      requireConfigured()
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+      if (error) throw new Error(translateAuthError(error.message))
+    },
+
+    resetPassword: async (newPassword) => {
+      requireConfigured()
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw new Error(translateAuthError(error.message))
+    },
+
+    logout: async () => {
+      try {
+        if (isSupabaseConfigured) await supabase.auth.signOut()
+      } finally {
+        set({ user: null, accessToken: null })
+      }
+    },
+
+    updateProfile: async (data) => {
+      requireConfigured()
+      const current = get().user
+      const payload: Parameters<typeof supabase.auth.updateUser>[0] = {
+        data: {
+          ...(data.name !== undefined && { name: data.name }),
+          ...(data.phone !== undefined && { phone: data.phone }),
+          ...(data.avatar !== undefined && { avatar: data.avatar }),
+        },
+      }
+      if (data.email && data.email !== current?.email) payload.email = data.email
+      const { data: res, error } = await supabase.auth.updateUser(payload)
+      if (error) throw new Error(translateAuthError(error.message))
+      const next = mapSupabaseUser(res.user)
+      set({ user: next })
+      return next
+    },
+
+    changePassword: async ({ currentPassword, newPassword }) => {
+      requireConfigured()
+      const email = get().user?.email
+      if (!email) throw new Error('Không xác định được email tài khoản')
+      const check = await supabase.auth.signInWithPassword({ email, password: currentPassword })
+      if (check.error) throw new Error('Mật khẩu hiện tại không chính xác')
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw new Error(translateAuthError(error.message))
+      return { success: true, message: 'Đổi mật khẩu thành công!' }
+    },
+  }
+})
+
+// Attach the current Supabase access token to outgoing API requests (e.g. blog admin endpoints).
 axios.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken
   if (token && !config.headers['Authorization']) {
@@ -143,40 +196,3 @@ axios.interceptors.request.use((config) => {
   }
   return config
 })
-
-axios.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers['Authorization'] = `Bearer ${token}`
-            return axios(originalRequest)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      const store = useAuthStore.getState()
-      const success = await store.refreshAccessToken()
-
-      isRefreshing = false
-      if (success) {
-        const newToken = useAuthStore.getState().accessToken
-        processQueue(null, newToken)
-        originalRequest.headers['Authorization'] = `Bearer ${newToken}`
-        return axios(originalRequest)
-      } else {
-        processQueue(error, null)
-        return Promise.reject(error)
-      }
-    }
-    return Promise.reject(error)
-  }
-)

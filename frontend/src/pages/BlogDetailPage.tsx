@@ -77,7 +77,7 @@ export default function BlogDetailPage() {
     return (
       <PageWrapper>
         <div className="pt-24 pb-20 flex flex-col items-center justify-center min-h-[50vh] gap-3">
-          <Loader2 className="animate-spin text-red-500" size={32} />
+          <Loader2 className="animate-spin text-teal-500" size={32} />
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>Đang tải bài viết...</p>
         </div>
       </PageWrapper>
@@ -105,7 +105,7 @@ export default function BlogDetailPage() {
             <div className="flex items-center justify-between gap-4 mb-8">
               <button
                 onClick={() => navigate('/blog')}
-                className="flex items-center gap-2 text-sm transition-colors hover:text-red-500"
+                className="flex items-center gap-2 text-sm transition-colors hover:text-teal-500"
                 style={{ color: 'var(--color-text-secondary)' }}
                 id="blog-detail-back"
               >
@@ -116,7 +116,7 @@ export default function BlogDetailPage() {
                 <Link
                   to={`/admin/blog?edit=${post.id}`}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-md transition-all hover:scale-105"
-                  style={{ background: 'linear-gradient(135deg, #dc2626, #ea580c)' }}
+                  style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                   id="blog-detail-edit"
                 >
                   <Edit size={14} /> Chỉnh sửa bài viết
@@ -131,7 +131,7 @@ export default function BlogDetailPage() {
                 <span
                   key={tag}
                   className="px-3 py-1 rounded-lg text-xs font-semibold"
-                  style={{ background: 'rgba(220,38,38,0.12)', color: '#ef4444', border: '1px solid rgba(220,38,38,0.25)' }}
+                  style={{ background: 'rgba(20,184,166,0.12)', color: 'var(--color-primary-from)', border: '1px solid rgba(20,184,166,0.25)' }}
                 >
                   {tag}
                 </span>
@@ -141,7 +141,7 @@ export default function BlogDetailPage() {
             <div className="flex flex-wrap items-center gap-4 text-sm" style={{ color: 'var(--color-text-muted)' }}>
               <span className="flex items-center gap-1.5"><Calendar size={14} />{post.date}</span>
               <span className="flex items-center gap-1.5"><Clock size={14} />{post.readTime} {t('blog.min_read')}</span>
-              <button onClick={handleShare} className="flex items-center gap-1.5 transition-colors hover:text-red-500 ml-auto" id="blog-share">
+              <button onClick={handleShare} className="flex items-center gap-1.5 transition-colors hover:text-teal-500 ml-auto" id="blog-share">
                 <Share2 size={14} /> Chia sẻ
               </button>
             </div>
@@ -170,8 +170,8 @@ export default function BlogDetailPage() {
           <FadeIn delay={0.2}>
             <div className="card p-6 sm:p-10 mb-12 rounded-3xl" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
               {post.excerpt && (
-                <p className="text-lg leading-relaxed mb-8 font-medium italic p-4 rounded-xl border-l-4 border-red-500"
-                  style={{ background: 'rgba(220,38,38,0.03)', color: 'var(--color-text-primary)' }}>
+                <p className="text-lg leading-relaxed mb-8 font-medium italic p-4 rounded-xl border-l-4 border-teal-500"
+                  style={{ background: 'rgba(20,184,166,0.03)', color: 'var(--color-text-primary)' }}>
                   {post.excerpt}
                 </p>
               )}
@@ -197,7 +197,7 @@ export default function BlogDetailPage() {
                         return (
                           <div key={index} className="rounded-2xl overflow-hidden border shadow-lg" style={{ borderColor: 'var(--color-border)' }}>
                             <div className="p-2.5 bg-black/60 flex items-center gap-2 text-xs font-medium text-white">
-                              <Video size={14} className="text-red-500" />
+                              <Video size={14} className="text-teal-500" />
                               <span>Video đính kèm #{index + 1}</span>
                             </div>
                             <video controls className="w-full max-h-[500px] bg-black" src={url} />
@@ -225,13 +225,13 @@ export default function BlogDetailPage() {
           <FadeIn delay={0.3}>
             <div className="flex flex-wrap gap-2 mb-12">
               <span className="flex items-center gap-1.5 text-sm font-medium mr-2" style={{ color: 'var(--color-text-secondary)' }}>
-                <Tag size={14} className="text-red-500" /> Chủ đề:
+                <Tag size={14} className="text-teal-500" /> Chủ đề:
               </span>
               {(post.tags || []).map((tag) => (
                 <Link
                   key={tag}
                   to={`/blog?tag=${tag}`}
-                  className="px-3 py-1 rounded-lg text-xs font-medium transition-all hover:border-red-500/50"
+                  className="px-3 py-1 rounded-lg text-xs font-medium transition-all hover:border-teal-500/50"
                   style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}
                 >
                   {tag}
@@ -262,7 +262,7 @@ export default function BlogDetailPage() {
                         />
                       </div>
                       <div className="p-4">
-                        <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-red-500 transition-colors"
+                        <h3 className="font-semibold text-sm mb-1 line-clamp-2 group-hover:text-teal-500 transition-colors"
                           style={{ color: 'var(--color-text-primary)' }}>{p.title}</h3>
                         <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{p.date} · {p.readTime} {t('blog.min_read')}</p>
                       </div>

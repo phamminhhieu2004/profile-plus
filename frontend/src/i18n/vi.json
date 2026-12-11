@@ -6,35 +6,36 @@
     "portfolio": "Dự án",
     "certificates": "Chứng chỉ",
     "blog": "Blog",
+    "entertainment": "Giải trí",
     "contact": "Liên hệ"
   },
   "hero": {
     "greeting": "Xin chào, tôi là",
     "name": "Phạm Minh Hiếu",
     "taglines": [
-      "Việt Nam muôn năm",
-      "Hồ Chí Minh muôn năm",
-      "Hoàng Sa - Trường Sa là của Việt Nam",
-      "Đời đời nhớ ơn các anh hùng liệt sĩ"
+      "Backend Developer",
+      "Automotive Engineering Student",
+      "AI & Machine Learning Enthusiast",
+      "Full-stack Problem Solver"
     ],
-    "description": "Bà nội tao là bà mẹ Việt Nam anh hùng, mưa bom bão đạn thời chiến còn không sợ. Thì tao sợ gì việc phải nhập ngũ để bảo vệ tổ quốc ở thời bình.",
+    "description": "Sinh viên Công nghệ Kỹ thuật Ô tô đam mê phát triển phần mềm. Xây dựng hệ thống backend bền vững với Spring Boot, FastAPI & Node.js trên nền tảng kỹ thuật chẩn đoán điện tử và công nghệ EV/Hybrid.",
     "cta_primary": "Xem dự án",
     "cta_secondary": "Liên hệ ngay",
-    "available": "Đang chờ người phụ nữ của đời mình"
+    "available": "Sẵn sàng cho cơ hội hợp tác"
   },
   "about": {
     "title": "Về tôi",
-    "subtitle": "Lời tâm sự của một cậu sinh viên đam mê nhiều mảng",
-    "bio": "Dù chỉ là một sinh viên ngành Công nghệ ô tô bình thường nhưng tao có niềm đam mê to lớn với lập trình nên tao đã tự tìm tòi và học hỏi để cải thiện kĩ năng của bản thân hơn đó các mày ạ.",
+    "subtitle": "Câu chuyện của một kỹ sư đam mê công nghệ",
+    "bio": "Kết hợp chuyên môn kỹ thuật ô tô với kỹ năng phát triển phần mềm hiện đại. Tôi xây dựng các hệ thống backend ổn định với Spring Boot, FastAPI và Node.js, song song nghiên cứu chẩn đoán ECU/OBD và công nghệ xe điện hóa.",
     "education": "Học vấn",
     "experience": "Kinh nghiệm",
     "interests": "Sở thích",
     "interests_list": [
-      "Nghe nhạc nè",
-      "Xem phim nè",
-      "Đi dạo buổi tối nữa",
-      "Thích ngồi chill nữa nè",
-      "Đặc biệt là đi phượt bằng xe máy"
+      "Lập trình Backend",
+      "Kỹ thuật Ô tô",
+      "Trí tuệ nhân tạo",
+      "Sản xuất âm nhạc",
+      "Du lịch khám phá"
     ],
     "download_cv": "Tải CV",
     "stats": {
@@ -46,15 +47,15 @@
   },
   "skills": {
     "title": "Kỹ năng",
-    "subtitle": "Các công cụ và kỹ năng của tao khi sử dụng chúng",
+    "subtitle": "Các công nghệ và công cụ tôi sử dụng trong công việc",
     "automotive": "Kỹ thuật Ô tô",
     "software": "Lập trình & Phần mềm"
   },
   "portfolio": {
     "title": "Dự án",
-    "subtitle": "Những gì tao đã cố gắng để tạo ra",
+    "subtitle": "Các sản phẩm và hệ thống tôi đã xây dựng",
     "view_project": "Xem dự án",
-    "view_code": "Xem code",
+    "view_code": "Xem mã nguồn",
     "all": "Tất cả",
     "fullstack": "Full-stack",
     "web": "Web Apps",
@@ -62,21 +63,25 @@
   },
   "certificates": {
     "title": "Chứng chỉ",
-    "subtitle": "Chứng nhận từ Google Gemini AI của tao nè",
-    "zoom_hint": "Click để xem chi tiết"
+    "subtitle": "Chứng nhận chuyên môn từ Google Gemini AI",
+    "zoom_hint": "Nhấn để xem chi tiết"
   },
   "blog": {
     "title": "Blog",
-    "subtitle": "Chia sẻ về đời sống cũng như kiến thức mà tao có nè",
+    "subtitle": "Chia sẻ kiến thức kỹ thuật và kinh nghiệm thực tế",
     "read_more": "Đọc thêm",
     "all_posts": "Tất cả bài viết",
     "tags": "Chủ đề",
     "min_read": "phút đọc",
     "no_posts": "Chưa có bài viết nào"
   },
+  "entertainment": {
+    "title": "Không gian giải trí",
+    "subtitle": "Nghe nhạc Spotify, theo dõi thời tiết và xem giờ trực tiếp ngay tại một nơi"
+  },
   "contact": {
     "title": "Liên hệ",
-    "subtitle": "Cần gì cứ tìm tao ở bên dưới nha",
+    "subtitle": "Kết nối để trao đổi về dự án hoặc cơ hội hợp tác",
     "name": "Họ và tên",
     "email": "Email",
     "subject": "Chủ đề",
@@ -89,16 +94,16 @@
     "phone": "Số điện thoại",
     "location": "Địa chỉ",
     "placeholders": {
-      "name": "Tên mày, ví dụ: Phạm Minh Hiếu",
+      "name": "Nguyễn Văn A",
       "email": "example@email.com",
-      "subject": "Muốn nói về cái giề, ví dụ: Lập trình, nhạc,...",
-      "message": "Kể chi tiết ở đây để tao còn đọc hiểu nha mày..."
+      "subject": "Hợp tác dự án",
+      "message": "Xin chào Hiếu, tôi muốn trao đổi về..."
     }
   },
   "chatbot": {
-    "title": "Hiếu Pờ Ri Mi Um",
-    "placeholder": "Thắc mắc gì?",
-    "greeting": "Xin chào! Tôi là AI assistant của Phạm Minh Hiếu. Bạn muốn hỏi tôi điều gì?",
+    "title": "Trợ lý AI Minh Hiếu",
+    "placeholder": "Nhập câu hỏi của bạn...",
+    "greeting": "Xin chào! Tôi là trợ lý AI của Phạm Minh Hiếu. Bạn muốn tìm hiểu điều gì?",
     "send": "Gửi",
     "powered_by": "Powered by Gemini AI"
   },
@@ -110,7 +115,7 @@
   },
   "footer": {
     "rights": "Tất cả quyền được bảo lưu.",
-    "made_with": "Làm với ❤️ nhiệt huyết bởi tao - cụ thể là Phạm Minh Hiếu"
+    "made_with": "Phát triển bởi Phạm Minh Hiếu"
   },
   "theme": {
     "light": "Sáng",
@@ -122,6 +127,6 @@
     "logout": "Đăng xuất",
     "forgotPassword": "Quên mật khẩu",
     "profile": "Tài khoản",
-    "welcomeBack": "Chúc mừng vì đã lò vi sóng"
+    "welcomeBack": "Chào mừng trở lại"
   }
 }

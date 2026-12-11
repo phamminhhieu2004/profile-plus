@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, Check } from 'lucide-react'
-import axios from 'axios'
 import toast from 'react-hot-toast'
-import { API_BASE_URL } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
 
 const passwordRules = [
   { label: 'Ít nhất 8 ký tự', test: (p: string) => p.length >= 8 },
@@ -14,8 +13,8 @@ const passwordRules = [
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const token = searchParams.get('token')
+  // Supabase recovery links sign the user in (recovery session) via the URL hash.
+  const { user, initialized } = useAuthStore()
 
   const [form, setForm] = useState({ newPassword: '', confirm: '' })
   const [showPass, setShowPass] = useState(false)
@@ -24,11 +23,13 @@ export default function ResetPasswordPage() {
   const [success, setSuccess] = useState(false)
 
   useEffect(() => {
-    if (!token) {
-      toast.error('Link đặt lại không hợp lệ')
+    if (!initialized || user) return
+    const timer = setTimeout(() => {
+      toast.error('Link đặt lại không hợp lệ hoặc đã hết hạn')
       navigate('/forgot-password')
-    }
-  }, [token, navigate])
+    }, 2500)
+    return () => clearTimeout(timer)
+  }, [initialized, user, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -44,11 +45,12 @@ export default function ResetPasswordPage() {
     }
     setLoading(true)
     try {
-      await axios.post(`${API_BASE_URL}/auth/reset-password`, { token, newPassword: form.newPassword })
+      await useAuthStore.getState().resetPassword(form.newPassword)
       setSuccess(true)
+      await useAuthStore.getState().logout()
       setTimeout(() => navigate('/login'), 3000)
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Có lỗi xảy ra. Link có thể đã hết hạn.')
+    } catch (err) {
+      setError((err as Error).message || 'Có lỗi xảy ra. Link có thể đã hết hạn.')
     } finally {
       setLoading(false)
     }
@@ -58,9 +60,9 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden" style={{ background: 'var(--color-bg)' }}>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #ef4444, #f97316)' }} />
+          style={{ background: 'radial-gradient(circle, #0d9488, #14b8a6)' }} />
         <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #f97316, #eab308)' }} />
+          style={{ background: 'radial-gradient(circle, #14b8a6, #06b6d4)' }} />
       </div>
 
       <motion.div
@@ -75,8 +77,8 @@ export default function ResetPasswordPage() {
               <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <div className="text-center mb-8">
                   <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"
-                    style={{ background: 'rgba(220,38,38,0.1)' }}>
-                    <Lock size={28} className="text-red-500" />
+                    style={{ background: 'rgba(20,184,166,0.1)' }}>
+                    <Lock size={28} className="text-teal-500" />
                   </div>
                   <h1 className="text-2xl font-bold" style={{ color: 'var(--color-text-primary)' }}>Đặt lại mật khẩu</h1>
                   <p className="mt-2 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
@@ -105,7 +107,7 @@ export default function ResetPasswordPage() {
                         required
                         className="w-full pl-10 pr-11 py-3 rounded-xl text-sm outline-none transition-all"
                         style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}
-                        onFocus={(e) => (e.target.style.borderColor = '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = 'var(--color-border)')} />
                       <button type="button" onClick={() => setShowPass(!showPass)}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }}>
@@ -139,7 +141,7 @@ export default function ResetPasswordPage() {
                           border: `1px solid ${form.confirm && form.confirm !== form.newPassword ? '#ef4444' : 'var(--color-border)'}`,
                           color: 'var(--color-text-primary)'
                         }}
-                        onFocus={(e) => (e.target.style.borderColor = form.confirm !== form.newPassword ? '#ef4444' : '#dc2626')}
+                        onFocus={(e) => (e.target.style.borderColor = form.confirm !== form.newPassword ? '#ef4444' : '#0d9488')}
                         onBlur={(e) => (e.target.style.borderColor = form.confirm && form.confirm !== form.newPassword ? '#ef4444' : 'var(--color-border)')} />
                     </div>
                     {form.confirm && form.confirm !== form.newPassword && (
