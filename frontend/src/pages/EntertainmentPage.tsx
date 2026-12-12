@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Music2, Cloud, Clock, MapPin, Droplets, Wind, Thermometer, Search, LocateFixed, Loader2, Sparkles, Link2, Sun, CloudRain, CloudSnow, CloudLightning, CloudSun,
+  Music2, Cloud, Clock, MapPin, Droplets, Wind, Thermometer, Search, LocateFixed, Loader2, Sparkles, Link2, Sun, CloudRain, CloudSnow, CloudLightning, CloudSun, Shield, Save,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { inputStyle, parseSpotifyInput } from '../lib/spotify'
+import { useAuthStore } from '../store/authStore'
+import { DEFAULT_SPOTIFY_EMBED, getSpotifyEmbedPath, saveSpotifyEmbedPath } from '../lib/contentApi'
 
 // ─── Spotify ────────────────────────────────────────────────────────────────
 
@@ -22,19 +25,50 @@ const SPOTIFY_PRESETS: Preset[] = [
 ]
 
 function SpotifySection() {
-  const [embedPath, setEmbedPath] = useState(SPOTIFY_PRESETS[0].embedPath)
+  const { user } = useAuthStore()
+  const isAdmin = user?.role === 'ADMIN' || user?.email === 'phamminhhieu18022004@gmail.com'
+
+  const [embedPath, setEmbedPath] = useState(DEFAULT_SPOTIFY_EMBED)
   const [custom, setCustom] = useState('')
   const [customErr, setCustomErr] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  const applyCustom = (e: React.FormEvent) => {
+  useEffect(() => {
+    let active = true
+    getSpotifyEmbedPath()
+      .then((saved) => {
+        if (active && saved) setEmbedPath(saved)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  const persistSpotifyPath = async (nextPath: string) => {
+    setSaving(true)
+    setCustomErr('')
+    try {
+      await saveSpotifyEmbedPath(nextPath)
+      setEmbedPath(nextPath)
+      toast.success('Đã lưu playlist Spotify vĩnh viễn!')
+    } catch (err) {
+      const msg = (err as Error).message || 'Không thể lưu playlist Spotify'
+      setCustomErr(msg)
+      toast.error(msg)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const applyCustom = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!isAdmin) return
     const parsed = parseSpotifyInput(custom)
     if (!parsed) {
       setCustomErr('Link không hợp lệ. Hãy dán link từ open.spotify.com (bài hát, album hoặc playlist).')
       return
     }
-    setCustomErr('')
-    setEmbedPath(parsed)
+    await persistSpotifyPath(parsed)
+    setCustom('')
   }
 
   const height = embedPath.startsWith('track/') ? 152 : 352
@@ -48,57 +82,72 @@ function SpotifySection() {
           </div>
           <div>
             <h2 className="text-lg font-bold" style={{ color: 'var(--color-text-primary)' }}>Nghe nhạc Spotify</h2>
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>Chọn playlist gợi ý hoặc dán link Spotify bất kỳ</p>
+            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+              {isAdmin ? 'Chế độ Admin: Đổi playlist và lưu vĩnh viễn cho mọi người' : 'Thưởng thức âm nhạc trực tuyến'}
+            </p>
           </div>
         </div>
+        {isAdmin && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-white"
+            style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}>
+            <Shield size={11} /> ADMIN
+          </span>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Spotify playlists">
-        {SPOTIFY_PRESETS.map((p) => {
-          const active = embedPath === p.embedPath
-          return (
+      {isAdmin && (
+        <div data-testid="spotify-admin-controls" className="mb-4 p-3.5 rounded-xl border" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border)' }}>
+          <div className="flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Spotify playlists">
+            {SPOTIFY_PRESETS.map((p) => {
+              const active = embedPath === p.embedPath
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  disabled={saving}
+                  aria-selected={active}
+                  data-testid={`preset-${p.id}`}
+                  onClick={() => persistSpotifyPath(p.embedPath)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${active ? 'text-white shadow-sm' : 'hover:border-teal-500'}`}
+                  style={active
+                    ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
+                    : { background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}
+                >
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <form onSubmit={applyCustom} className="flex gap-2">
+            <div className="relative flex-1">
+              <Link2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
+              <input
+                type="text"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                placeholder="Dán link Spotify mới để lưu vĩnh viễn..."
+                aria-label="Link Spotify"
+                data-testid="spotify-input"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs outline-none transition-colors focus:!border-teal-500"
+                style={{ ...inputStyle, background: 'var(--color-surface)' }}
+              />
+            </div>
             <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-testid={`preset-${p.id}`}
-              onClick={() => { setEmbedPath(p.embedPath); setCustomErr('') }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${active ? 'text-white shadow-sm' : 'hover:border-teal-500'}`}
-              style={active
-                ? { background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }
-                : { background: 'var(--color-bg)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}
+              type="submit"
+              disabled={saving}
+              data-testid="spotify-apply"
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
             >
-              {p.label}
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              <span>Lưu vĩnh viễn</span>
             </button>
-          )
-        })}
-      </div>
-
-      <form onSubmit={applyCustom} className="flex gap-2 mb-4">
-        <div className="relative flex-1">
-          <Link2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
-          <input
-            type="text"
-            value={custom}
-            onChange={(e) => setCustom(e.target.value)}
-            placeholder="Dán link Spotify (https://open.spotify.com/track/...)"
-            aria-label="Link Spotify"
-            data-testid="spotify-input"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs outline-none transition-colors focus:!border-teal-500"
-            style={inputStyle}
-          />
+          </form>
+          {customErr && <p role="alert" data-testid="spotify-error" className="text-xs mt-2" style={{ color: '#ef4444' }}>{customErr}</p>}
         </div>
-        <button
-          type="submit"
-          data-testid="spotify-apply"
-          className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-          style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
-        >
-          Phát
-        </button>
-      </form>
-      {customErr && <p role="alert" data-testid="spotify-error" className="text-xs mb-3" style={{ color: '#ef4444' }}>{customErr}</p>}
+      )}
 
       <div className="rounded-xl overflow-hidden mt-auto" style={{ border: '1px solid var(--color-border)' }}>
         <iframe

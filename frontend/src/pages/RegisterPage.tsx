@@ -126,7 +126,13 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <button type="submit" disabled={loading} id="register-submit" className="btn-primary w-full mt-2 disabled:opacity-60">
+        <button
+          type="submit"
+          disabled={loading}
+          id="register-submit"
+          className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+          style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
+        >
           {loading && <Loader2 size={18} className="animate-spin" />}
           <span>{loading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}</span>
         </button>

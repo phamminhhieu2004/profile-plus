@@ -15,6 +15,8 @@ import {
   User as UserIcon,
   Shield,
   FilePlus,
+  Briefcase,
+  Music2,
   Key,
   Phone,
   Mail,
@@ -273,14 +275,44 @@ export default function Navbar() {
                       </Link>
 
                       {user.role === 'ADMIN' && (
-                        <Link
-                          to="/admin/blog"
-                          onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-teal-500/10 text-teal-500 hover:bg-teal-500/20"
-                        >
-                          <FilePlus size={16} />
-                          <span>Quản trị & Đăng bài Blog</span>
-                        </Link>
+                        <>
+                          <div className="border-t my-1" style={{ borderColor: 'var(--color-border)' }} />
+                          <Link
+                            to="/admin/blog"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors bg-teal-500/10 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20"
+                          >
+                            <FilePlus size={16} />
+                            <span>Quản trị & Đăng bài Blog</span>
+                          </Link>
+                          <Link
+                            to="/about"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 hover:text-teal-500"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            <UserIcon size={16} />
+                            <span>Sửa thông tin Giới thiệu</span>
+                          </Link>
+                          <Link
+                            to="/portfolio"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 hover:text-teal-500"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            <Briefcase size={16} />
+                            <span>Quản lý Dự án</span>
+                          </Link>
+                          <Link
+                            to="/entertainment"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors hover:bg-teal-500/10 hover:text-teal-500"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            <Music2 size={16} />
+                            <span>Đổi playlist Spotify</span>
+                          </Link>
+                        </>
                       )}
 
                       <div className="border-t my-1" style={{ borderColor: 'var(--color-border)' }} />

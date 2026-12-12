@@ -1,21 +1,40 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = (import.meta.env.VITE_SUPABASE_URL || '').trim()
-const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '')
+export const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 
-export const isSupabaseConfigured = Boolean(url && anonKey)
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 
 export const SUPABASE_NOT_CONFIGURED_MESSAGE =
   'Chưa cấu hình Supabase. Hãy thêm VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY vào frontend/.env.'
 
 // createClient throws on an empty URL, so fall back to a placeholder when unconfigured.
-export const supabase = createClient(url || 'http://localhost:54321', anonKey || 'missing-anon-key', {
+export const supabase = createClient(SUPABASE_URL || 'http://localhost:54321', SUPABASE_ANON_KEY || 'missing-anon-key', {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
   },
 })
+
+/** Check whether an OAuth provider (google/github) is enabled directly in Supabase Auth settings. */
+export async function isSupabaseOAuthProviderEnabled(provider: 'google' | 'github'): Promise<boolean> {
+  if (!isSupabaseConfigured) return false
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4000)
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+      signal: controller.signal,
+    })
+    clearTimeout(timer)
+    if (!res.ok) return false
+    const json = await res.json()
+    return Boolean(json?.external?.[provider])
+  } catch {
+    return false
+  }
+}
 
 /** Translate common Supabase auth errors into Vietnamese for end users. */
 export function translateAuthError(message?: string): string {

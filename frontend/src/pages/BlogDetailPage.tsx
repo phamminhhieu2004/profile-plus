@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar, Clock, Tag, Share2, Video, Image as ImageIcon, Loader2, Edit } from 'lucide-react'
-import axios from 'axios'
+import { ArrowLeft, Calendar, Clock, Tag, Share2, Video, Loader2, Edit } from 'lucide-react'
 import PageWrapper from '../components/ui/PageWrapper'
 import FadeIn from '../components/ui/FadeIn'
 import { FALLBACK_BLOG_POSTS, BlogPost } from './BlogPage'
-import { useAuthStore, API_BASE_URL } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
+import { getBlogPost, listBlogPosts } from '../lib/contentApi'
 import toast from 'react-hot-toast'
 import heroImg from '../assets/picture1.jpg'
 
@@ -30,13 +30,8 @@ export default function BlogDetailPage() {
     const fetchPost = async () => {
       setLoading(true)
       try {
-        const res = await axios.get(`${API_BASE_URL}/blog/${id}`)
-        if (res.data?.success && res.data?.data) {
-          setPost(res.data.data)
-        } else {
-          const fallback = FALLBACK_BLOG_POSTS.find((p) => p.id === id || p.slug === id)
-          setPost(fallback || null)
-        }
+        const found = id ? await getBlogPost(id) : null
+        setPost(found)
       } catch {
         const fallback = FALLBACK_BLOG_POSTS.find((p) => p.id === id || p.slug === id)
         setPost(fallback || null)
@@ -49,19 +44,9 @@ export default function BlogDetailPage() {
   }, [id])
 
   useEffect(() => {
-    const fetchRelated = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/blog`)
-        if (res.data?.success && Array.isArray(res.data?.data)) {
-          setRelated(res.data.data.filter((p: BlogPost) => p.id !== id && p.slug !== id).slice(0, 2))
-        } else {
-          setRelated([])
-        }
-      } catch {
-        setRelated([])
-      }
-    }
-    fetchRelated()
+    listBlogPosts()
+      .then((all) => setRelated(all.filter((p) => p.id !== id && p.slug !== id).slice(0, 2)))
+      .catch(() => setRelated([]))
   }, [id])
 
   const handleShare = async () => {

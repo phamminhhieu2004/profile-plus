@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
   FilePlus,
   Upload,
@@ -8,10 +7,6 @@ import {
   Video,
   Trash2,
   Edit,
-  Eye,
-  CheckCircle,
-  AlertCircle,
-  Tag,
   Calendar,
   Clock,
   Sparkles,
@@ -21,31 +16,26 @@ import {
   Shield,
   Layers,
 } from 'lucide-react'
-import axios from 'axios'
 import PageWrapper from '../components/ui/PageWrapper'
 import FadeIn from '../components/ui/FadeIn'
-import { useAuthStore, API_BASE_URL } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
+import {
+  listBlogPosts,
+  createBlogPost,
+  updateBlogPost,
+  deleteBlogPost,
+  uploadMediaFiles,
+  type BlogPostRecord,
+} from '../lib/contentApi'
 import toast from 'react-hot-toast'
 
-interface BlogPostItem {
-  id: string
-  title: string
-  slug: string
-  excerpt: string
-  content: string
-  date: string
-  readTime: number
-  tags: string[]
-  imageUrl?: string
-  mediaUrls?: string[]
-  featured?: boolean
-}
+type BlogPostItem = BlogPostRecord
 
 export default function AdminBlogPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const editParam = searchParams.get('edit')
-  const { user, accessToken, initialized } = useAuthStore()
+  const { user, initialized } = useAuthStore()
 
   const isAdmin =
     user?.role === 'ADMIN' ||
@@ -79,9 +69,31 @@ export default function AdminBlogPage() {
 
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write')
 
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const fetchPosts = async () => {
+    setLoadingPosts(true)
+    try {
+      const data = await listBlogPosts()
+      setPosts(data)
+      const postTags: string[] = data.flatMap((p) => p.tags || [])
+      setRememberedTags((prev) => {
+        const merged = Array.from(new Set([...prev, ...postTags]))
+        try {
+          localStorage.setItem('profile_plus_remembered_tags', JSON.stringify(merged))
+        } catch {}
+        return merged
+      })
+    } catch {
+      toast.error('Không thể tải danh sách bài viết')
+    } finally {
+      setLoadingPosts(false)
+    }
+  }
 
   useEffect(() => {
     if (!initialized) return
@@ -98,59 +110,25 @@ export default function AdminBlogPage() {
     fetchPosts()
   }, [user, isAdmin, initialized, navigate])
 
-  const fetchPosts = async () => {
-    setLoadingPosts(true)
-    try {
-      const res = await axios.get(`${API_BASE_URL}/blog`)
-      if (res.data?.success && Array.isArray(res.data?.data)) {
-        setPosts(res.data.data)
-        const postTags: string[] = res.data.data.flatMap((p: BlogPostItem) => p.tags || [])
-        setRememberedTags((prev) => {
-          const merged = Array.from(new Set([...prev, ...postTags]))
-          try {
-            localStorage.setItem('profile_plus_remembered_tags', JSON.stringify(merged))
-          } catch {}
-          return merged
-        })
-      }
-    } catch (err: any) {
-      toast.error('Không thể tải danh sách bài viết')
-    } finally {
-      setLoadingPosts(false)
-    }
-  }
-
-  // Handle media file upload (multiple images/videos)
+  // Handle media file upload directly to Supabase Storage
   const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
 
-    const formData = new FormData()
-    for (let i = 0; i < files.length; i++) {
-      formData.append('files', files[i])
-    }
-
     setUploading(true)
     const toastId = toast.loading(`Đang tải lên ${files.length} tệp phương tiện...`)
     try {
-      const res = await axios.post(`${API_BASE_URL}/blog/upload`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-
-      if (res.data?.urls) {
-        setMediaUrls((prev) => [...prev, ...res.data.urls])
-        // If no cover image yet, set first uploaded image as cover
-        if (!imageUrl && res.data.urls.length > 0) {
-          const firstImg = res.data.urls.find((u: string) => !u.match(/\.(mp4|webm|mov|ogg)$/i))
+      const urls = await uploadMediaFiles(files)
+      if (urls.length > 0) {
+        setMediaUrls((prev) => [...prev, ...urls])
+        if (!imageUrl) {
+          const firstImg = urls.find((u) => !u.match(/\.(mp4|webm|mov|ogg)$/i))
           if (firstImg) setImageUrl(firstImg)
         }
-        toast.success(`Đã tải lên thành công ${res.data.urls.length} tệp!`, { id: toastId })
+        toast.success(`Đã tải lên thành công ${urls.length} tệp!`, { id: toastId })
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Tải tệp lên thất bại', { id: toastId })
+    } catch (err) {
+      toast.error((err as Error).message || 'Tải tệp lên thất bại', { id: toastId })
     } finally {
       setUploading(false)
       e.target.value = ''
@@ -237,22 +215,23 @@ export default function AdminBlogPage() {
       const target = posts.find((p) => p.id === editParam || p.slug === editParam)
       if (target) {
         handleEditPost(target)
+        setSearchParams({}, { replace: true })
       }
     }
-  }, [editParam, posts])
+  }, [editParam, posts, setSearchParams])
 
-  const handleDeletePost = async (id: string, postTitle: string) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa bài viết "${postTitle}" không?`)) return
-
+  const handleDeletePost = async (id: string) => {
+    setDeletingId(id)
     try {
-      await axios.delete(`${API_BASE_URL}/blog/${id}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      })
+      await deleteBlogPost(id)
       toast.success('Đã xóa bài viết thành công')
       setPosts((prev) => prev.filter((p) => p.id !== id))
+      setConfirmDeleteId(null)
       if (editingId === id) resetForm()
-    } catch (err: any) {
-      toast.error('Xóa bài viết thất bại')
+    } catch (err) {
+      toast.error((err as Error).message || 'Xóa bài viết thất bại')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -278,22 +257,18 @@ export default function AdminBlogPage() {
 
     try {
       if (editingId) {
-        const res = await axios.put(`${API_BASE_URL}/blog/${editingId}`, payload, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
-        toast.success('Cập nhật bài viết thành công! 🎉')
-        setPosts((prev) => prev.map((p) => (p.id === editingId ? res.data.data : p)))
+        const updated = await updateBlogPost(editingId, payload)
+        toast.success('Cập nhật bài viết thành công!')
+        setPosts((prev) => prev.map((p) => (p.id === editingId ? updated : p)))
         resetForm()
       } else {
-        const res = await axios.post(`${API_BASE_URL}/blog`, payload, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
-        toast.success('Đăng bài viết mới thành công! 🚀')
-        setPosts((prev) => [res.data.data, ...prev])
+        const created = await createBlogPost(payload)
+        toast.success('Đăng bài viết mới thành công!')
+        setPosts((prev) => [created, ...prev])
         resetForm()
       }
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi lưu bài viết')
+    } catch (err) {
+      toast.error((err as Error).message || 'Có lỗi xảy ra khi lưu bài viết')
     } finally {
       setSubmitting(false)
     }
@@ -351,7 +326,7 @@ export default function AdminBlogPage() {
           {formOpen && (
             <FadeIn delay={0.1} className="mb-12">
               <div
-                className="card p-6 sm:p-8 rounded-3xl"
+                className="card-static p-6 sm:p-8 rounded-3xl"
                 style={{
                   background: 'var(--color-surface)',
                   border: '1px solid var(--color-border)',
@@ -784,7 +759,7 @@ export default function AdminBlogPage() {
                 {posts.map((post) => (
                   <div
                     key={post.id}
-                    className="card p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:border-teal-500/40"
+                    className="card-static p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors hover:border-teal-500/40"
                     style={{
                       background: 'var(--color-surface)',
                       border: '1px solid var(--color-border)',
@@ -852,30 +827,58 @@ export default function AdminBlogPage() {
                       <Link
                         to={`/blog/${post.slug || post.id}`}
                         target="_blank"
-                        className="p-2 rounded-xl border hover:bg-[var(--color-bg)] transition-colors text-slate-400 hover:text-white"
-                        style={{ borderColor: 'var(--color-border)' }}
+                        className="p-2 rounded-xl border hover:bg-[var(--color-bg)] transition-colors"
+                        style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
                         title="Xem bài viết"
                       >
                         <ExternalLink size={16} />
                       </Link>
 
                       <button
+                        type="button"
+                        data-testid={`edit-post-${post.id}`}
                         onClick={() => handleEditPost(post)}
-                        className="p-2 rounded-xl border hover:bg-[var(--color-bg)] transition-colors text-blue-400 hover:text-blue-300"
+                        className="px-3 py-2 rounded-xl border hover:bg-[var(--color-bg)] transition-colors text-teal-600 dark:text-teal-400 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
                         style={{ borderColor: 'var(--color-border)' }}
                         title="Sửa bài viết"
                       >
-                        <Edit size={16} />
+                        <Edit size={15} />
+                        <span>Sửa</span>
                       </button>
 
-                      <button
-                        onClick={() => handleDeletePost(post.id, post.title)}
-                        className="p-2 rounded-xl border hover:bg-red-500/10 transition-colors text-red-500"
-                        style={{ borderColor: 'rgba(239,68,68,0.2)' }}
-                        title="Xóa bài viết"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      {confirmDeleteId === post.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-testid={`confirm-delete-post-${post.id}`}
+                            disabled={deletingId === post.id}
+                            onClick={() => handleDeletePost(post.id)}
+                            className="px-3 py-2 rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {deletingId === post.id ? 'Đang xóa...' : 'Xác nhận xóa'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-2 rounded-xl text-xs font-medium border hover:bg-[var(--color-bg)] cursor-pointer"
+                            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid={`delete-post-${post.id}`}
+                          onClick={() => setConfirmDeleteId(post.id)}
+                          className="px-3 py-2 rounded-xl border hover:bg-red-500/10 transition-colors text-red-500 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                          style={{ borderColor: 'rgba(239,68,68,0.25)' }}
+                          title="Xóa bài viết"
+                        >
+                          <Trash2 size={15} />
+                          <span>Xóa</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

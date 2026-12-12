@@ -112,12 +112,14 @@
     transition: all 0.2s ease;
     position: relative;
     overflow: hidden;
+    isolation: isolate;
   }
 
   .btn-primary::before {
     content: '';
     position: absolute;
     inset: 0;
+    z-index: -1;
     background: linear-gradient(135deg, #14b8a6, #06b6d4);
     opacity: 0;
     transition: opacity 0.2s ease;

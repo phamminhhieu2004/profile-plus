@@ -86,6 +86,33 @@ export class AuthController {
     return this.authService.changePassword(req.user.id, dto)
   }
 
+  private resolveFrontendOrigin(req: any, res?: any): string {
+    const allowed = (url: string) =>
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url) ||
+      /^https:\/\/([a-z0-9-]+\.)?minhhieudev\.site$/i.test(url) ||
+      /^https:\/\/[a-z0-9-]+\.netlify\.app$/i.test(url)
+    const cookieHeader: string = req?.headers?.cookie || ''
+    const match = cookieHeader.match(/(?:^|;\s*)oauth_origin=([^;]+)/)
+    if (match) {
+      res?.setHeader?.('Set-Cookie', 'oauth_origin=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax')
+      const decoded = decodeURIComponent(match[1])
+      if (allowed(decoded)) return decoded
+    }
+    return (this.configService.get('FRONTEND_URL') || 'http://localhost:5173').replace(/\/$/, '')
+  }
+
+  private rememberOriginCookie(queryOrigin: string | undefined, res: any) {
+    const clean = (queryOrigin || '').trim().replace(/\/$/, '')
+    if (
+      clean &&
+      (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean) ||
+        /^https:\/\/([a-z0-9-]+\.)?minhhieudev\.site$/i.test(clean) ||
+        /^https:\/\/[a-z0-9-]+\.netlify\.app$/i.test(clean))
+    ) {
+      res.setHeader('Set-Cookie', `oauth_origin=${encodeURIComponent(clean)}; Path=/; Max-Age=300; HttpOnly; SameSite=Lax`)
+    }
+  }
+
   // ─── Google OAuth ──────────────────────────────────────────────────────
 
   @Get('google')
@@ -94,11 +121,17 @@ export class AuthController {
     // Redirects to Google
   }
 
+  @Get('google/start')
+  googleStart(@Query('origin') origin: string | undefined, @Res() res: any) {
+    this.rememberOriginCookie(origin, res)
+    res.redirect('/api/auth/google')
+  }
+
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
   async googleCallback(@Req() req: any, @Res() res: any) {
     const tokens = await this.authService.handleOAuthLogin(req.user)
-    const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173'
+    const frontendUrl = this.resolveFrontendOrigin(req, res)
     const params = new URLSearchParams({
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
@@ -115,11 +148,17 @@ export class AuthController {
     // Redirects to GitHub
   }
 
+  @Get('github/start')
+  githubStart(@Query('origin') origin: string | undefined, @Res() res: any) {
+    this.rememberOriginCookie(origin, res)
+    res.redirect('/api/auth/github')
+  }
+
   @Get('github/callback')
   @UseGuards(GithubAuthGuard)
   async githubCallback(@Req() req: any, @Res() res: any) {
     const tokens = await this.authService.handleOAuthLogin(req.user)
-    const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173'
+    const frontendUrl = this.resolveFrontendOrigin(req, res)
     const params = new URLSearchParams({
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,

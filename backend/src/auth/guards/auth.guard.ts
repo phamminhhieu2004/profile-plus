@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common'
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common'
 import { AuthGuard } from '@nestjs/passport'
 import { ConfigService } from '@nestjs/config'
@@ -15,7 +14,6 @@ const ADMIN_EMAILS = ['phamminhhieu18022004@gmail.com']
  * while keeping existing backend tests green.
  */
 @Injectable()
-export class JwtAuthGuard extends AuthGuard('jwt') { }
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,

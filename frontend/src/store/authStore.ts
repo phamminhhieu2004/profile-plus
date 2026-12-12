@@ -1,7 +1,15 @@
 import { create } from 'zustand'
 import axios from 'axios'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase, isSupabaseConfigured, SUPABASE_NOT_CONFIGURED_MESSAGE, translateAuthError } from '../lib/supabase'
+import {
+  supabase,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  isSupabaseConfigured,
+  isSupabaseOAuthProviderEnabled,
+  SUPABASE_NOT_CONFIGURED_MESSAGE,
+  translateAuthError,
+} from '../lib/supabase'
 
 const getBaseApiUrl = () => {
   const envUrl = (import.meta.env.VITE_API_URL || '').trim()
@@ -13,10 +21,16 @@ const getBaseApiUrl = () => {
 }
 export const API_BASE_URL = getBaseApiUrl()
 
+const FALLBACK_STORAGE_KEY = 'profile-plus-oauth-fallback'
+
 const ADMIN_EMAILS = ((import.meta.env.VITE_ADMIN_EMAILS as string) || 'phamminhhieu18022004@gmail.com')
   .split(',')
   .map((e: string) => e.trim().toLowerCase())
   .filter(Boolean)
+
+export function isAdminEmail(email?: string | null): boolean {
+  return Boolean(email && ADMIN_EMAILS.includes(email.trim().toLowerCase()))
+}
 
 export interface AuthUser {
   id: string
@@ -34,7 +48,7 @@ export function mapSupabaseUser(u: User): AuthUser {
   const email = u.email || undefined
   const isAdmin =
     (u.app_metadata as Record<string, any>)?.role === 'admin' ||
-    (email ? ADMIN_EMAILS.includes(email.toLowerCase()) : false)
+    isAdminEmail(email)
   return {
     id: u.id,
     email,
@@ -55,6 +69,7 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<AuthUser>
   signUp: (data: { email: string; password: string; name?: string }) => Promise<{ user: AuthUser | null; needsConfirmation: boolean }>
   signInWithOAuth: (provider: 'google' | 'github') => Promise<void>
+  completeBackendOAuth: (backendAccessToken: string, fallbackUser?: Partial<AuthUser>) => Promise<AuthUser>
   sendPasswordReset: (email: string) => Promise<void>
   resetPassword: (newPassword: string) => Promise<void>
   logout: () => Promise<void>
@@ -66,12 +81,38 @@ function requireConfigured() {
   if (!isSupabaseConfigured) throw new Error(SUPABASE_NOT_CONFIGURED_MESSAGE)
 }
 
+function readFallbackSession(): { user: AuthUser; accessToken: string } | null {
+  try {
+    const raw = localStorage.getItem(FALLBACK_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed?.user?.id && parsed?.accessToken) return parsed
+  } catch {}
+  return null
+}
+
+function clearFallbackSession() {
+  try {
+    localStorage.removeItem(FALLBACK_STORAGE_KEY)
+  } catch {}
+}
+
 export const useAuthStore = create<AuthState>()((set, get) => {
   const applySession = (session: Session | null) => {
-    set({
-      user: session ? mapSupabaseUser(session.user) : null,
-      accessToken: session?.access_token ?? null,
-    })
+    if (session) {
+      clearFallbackSession()
+      set({
+        user: mapSupabaseUser(session.user),
+        accessToken: session.access_token,
+      })
+      return
+    }
+    const fallback = readFallbackSession()
+    if (fallback) {
+      set({ user: fallback.user, accessToken: fallback.accessToken })
+    } else {
+      set({ user: null, accessToken: null })
+    }
   }
 
   return {
@@ -81,7 +122,12 @@ export const useAuthStore = create<AuthState>()((set, get) => {
 
     init: () => {
       if (!isSupabaseConfigured) {
-        set({ initialized: true })
+        const fallback = readFallbackSession()
+        set({
+          user: fallback?.user ?? null,
+          accessToken: fallback?.accessToken ?? null,
+          initialized: true,
+        })
         return () => {}
       }
       supabase.auth.getSession().then(({ data }) => {
@@ -114,8 +160,6 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         },
       })
       if (error) throw new Error(translateAuthError(error.message))
-      // Supabase returns a user with no identities when the email is already registered
-      // (anti-enumeration behaviour when email confirmation is on).
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         throw new Error('Email này đã được đăng ký')
       }
@@ -127,12 +171,66 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     },
 
     signInWithOAuth: async (provider) => {
-      requireConfigured()
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      })
-      if (error) throw new Error(translateAuthError(error.message))
+      // 1. Prefer native Supabase OAuth when the provider is enabled in Supabase Auth settings
+      if (isSupabaseConfigured && (await isSupabaseOAuthProviderEnabled(provider))) {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: `${window.location.origin}/auth/callback` },
+        })
+        if (error) throw new Error(translateAuthError(error.message))
+        return
+      }
+      // 2. Otherwise fall back to the configured Backend OAuth endpoint (which bridges back to a Supabase session)
+      const origin = encodeURIComponent(window.location.origin)
+      window.location.assign(`${API_BASE_URL}/auth/${provider}?origin=${origin}`)
+    },
+
+    completeBackendOAuth: async (backendAccessToken, fallbackUser) => {
+      // Exchange verified backend OAuth token for a real Supabase session via Edge Function
+      if (isSupabaseConfigured) {
+        try {
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/oauth-bridge`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({ backendAccessToken }),
+          })
+          if (res.ok) {
+            const tokens = await res.json()
+            if (tokens?.access_token && tokens?.refresh_token) {
+              const { data, error } = await supabase.auth.setSession({
+                access_token: tokens.access_token,
+                refresh_token: tokens.refresh_token,
+              })
+              if (!error && data.session) {
+                applySession(data.session)
+                return mapSupabaseUser(data.session.user)
+              }
+            }
+          }
+        } catch {
+          // Fall through to local fallback user below
+        }
+      }
+
+      if (!fallbackUser?.id && !fallbackUser?.email) {
+        throw new Error('Không thể xác thực tài khoản OAuth')
+      }
+      const user: AuthUser = {
+        id: String(fallbackUser.id || fallbackUser.email),
+        email: fallbackUser.email,
+        name: fallbackUser.name || (fallbackUser.email ? fallbackUser.email.split('@')[0] : 'Người dùng'),
+        avatar: fallbackUser.avatar,
+        phone: fallbackUser.phone,
+        role: isAdminEmail(fallbackUser.email) || fallbackUser.role === 'ADMIN' ? 'ADMIN' : 'USER',
+      }
+      try {
+        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify({ user, accessToken: backendAccessToken }))
+      } catch {}
+      set({ user, accessToken: backendAccessToken })
+      return user
     },
 
     sendPasswordReset: async (email) => {
@@ -150,6 +248,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     },
 
     logout: async () => {
+      clearFallbackSession()
       try {
         if (isSupabaseConfigured) await supabase.auth.signOut()
       } finally {
@@ -188,7 +287,6 @@ export const useAuthStore = create<AuthState>()((set, get) => {
   }
 })
 
-// Attach the current Supabase access token to outgoing API requests (e.g. blog admin endpoints).
 axios.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken
   if (token && !config.headers['Authorization']) {

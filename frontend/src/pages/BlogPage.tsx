@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
-import { Clock, Tag, ArrowRight, Calendar, FilePlus, Shield, Sparkles, Edit } from 'lucide-react'
-import axios from 'axios'
+import { Clock, Tag, ArrowRight, Calendar, FilePlus, Shield, Edit } from 'lucide-react'
 import PageWrapper from '../components/ui/PageWrapper'
 import FadeIn, { StaggerContainer, StaggerItem } from '../components/ui/FadeIn'
-import { useAuthStore, API_BASE_URL } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
+import { listBlogPosts, DEFAULT_BLOG_POSTS } from '../lib/contentApi'
 import heroImg from '../assets/picture1.jpg'
 
 export interface BlogPost {
@@ -24,26 +24,13 @@ export interface BlogPost {
   featured?: boolean
 }
 
-export const FALLBACK_BLOG_POSTS: BlogPost[] = [
-  {
-    id: 'f918c5a7-ce62-496a-8720-c7e29d994e5a',
-    title: 'Giới thiệu về Google Gemini AI: Hướng dẫn cho developer',
-    slug: 'gioi-thieu-ve-google-gemini-ai-huong-dan-cho-developer',
-    excerpt: 'Tìm hiểu về Gemini API của Google, cách tích hợp vào ứng dụng, streaming response và các use case phổ biến.',
-    content: 'Google Gemini là model AI mạnh mẽ với khả năng xử lý đa phương thức...',
-    date: '2026-10-15',
-    readTime: 10,
-    tags: ['Gemini', 'AI', 'Google'],
-    image: heroImg,
-    imageUrl: '/assets/picture1.jpg',
-    featured: true,
-  },
-]
+export const FALLBACK_BLOG_POSTS: BlogPost[] = DEFAULT_BLOG_POSTS
 
 export const BLOG_POSTS = FALLBACK_BLOG_POSTS
 
 export default function BlogPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { user } = useAuthStore()
   const [posts, setPosts] = useState<BlogPost[]>(FALLBACK_BLOG_POSTS)
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
@@ -56,17 +43,9 @@ export default function BlogPage() {
     user?.email === 'phamminhhieu18022004@gmail.com'
 
   useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/blog`)
-        if (res.data?.success && Array.isArray(res.data?.data)) {
-          setPosts(res.data.data)
-        }
-      } catch {
-        // Fallback
-      }
-    }
-    fetchPosts()
+    listBlogPosts()
+      .then((rows) => setPosts(rows))
+      .catch(() => {})
   }, [])
 
   const allTags = [...new Set(posts.flatMap((p) => p.tags || []))]
@@ -137,15 +116,19 @@ export default function BlogPage() {
                           ))}
                         </div>
                         {isAdmin && (
-                          <Link
-                            to={`/admin/blog?edit=${featuredPost.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-md transition-all hover:scale-105 z-10"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              navigate(`/admin/blog?edit=${featuredPost.id}`)
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-md transition-opacity hover:opacity-90 z-10 cursor-pointer"
                             style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                             title="Chỉnh sửa bài viết này"
                           >
                             <Edit size={13} /> Chỉnh sửa
-                          </Link>
+                          </button>
                         )}
                       </div>
                       <h2 className="text-xl font-bold mb-3 group-hover:text-teal-500 transition-colors"
@@ -195,15 +178,19 @@ export default function BlogPage() {
                                 ))}
                               </div>
                               {isAdmin && (
-                                <Link
-                                  to={`/admin/blog?edit=${post.id}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white shadow-sm transition-all hover:scale-105 z-10"
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    navigate(`/admin/blog?edit=${post.id}`)
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90 z-10 cursor-pointer"
                                   style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)' }}
                                   title="Chỉnh sửa bài viết này"
                                 >
                                   <Edit size={12} /> Chỉnh sửa
-                                </Link>
+                                </button>
                               )}
                             </div>
                             <h3 className="font-bold mb-2 group-hover:text-teal-500 transition-colors line-clamp-2"
